@@ -2529,23 +2529,53 @@
   }
   const solid = c => /gradient|url\(/.test(c) ? null : c;
   function fitText(ctx, text, max){ let t = String(text); if (ctx.measureText(t).width <= max) return t; while (t.length > 1 && ctx.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; }
-  // rysuje kartę: nagłówek, treść (funkcja draw dostaje kontekst i zwraca wysokość), stopka
-  async function renderCard(title, sub, drawBody){
+  // dzielenie tekstu na linie mieszczące się w szerokości (bardzo długie słowa są łamane)
+  function wrapLines(ctx, text, max, maxLines){
+    const words = String(text).split(/\s+/).filter(Boolean), lines = [];
+    let cur = "";
+    const push = w => {
+      while (ctx.measureText(w).width > max) {           // słowo dłuższe niż linia
+        let k = w.length; while (k > 1 && ctx.measureText(w.slice(0, k)).width > max) k--;
+        if (cur) { lines.push(cur); cur = ""; }
+        lines.push(w.slice(0, k)); w = w.slice(k);
+      }
+      return w;
+    };
+    words.forEach(w0 => {
+      const test = cur ? cur + " " + w0 : w0;
+      if (ctx.measureText(test).width <= max) { cur = test; return; }
+      if (cur) lines.push(cur);
+      cur = push(w0);
+    });
+    if (cur) lines.push(cur);
+    if (maxLines && lines.length > maxLines) { const keep = lines.slice(0, maxLines); keep[maxLines - 1] = fitText(ctx, keep[maxLines - 1] + " " + lines.slice(maxLines).join(" "), max); return keep; }
+    return lines.length ? lines : [""];
+  }
+  // karta do udostępnienia: nagłówek (tytuł i opis zawijane), treść, stopka; wysokość liczona z treści
+  async function renderCard(title, sub, body){
     try { await document.fonts.ready; } catch(e){}
-    const T = themeVars(), W = 1080, P = 72;
+    const T = themeVars(), W = 1080, P = 72, CW = W - 2 * P;
     const c = document.createElement("canvas"), ctx = c.getContext("2d");
-    c.width = W; c.height = 4000;
-    const bodyH = drawBody(null, T, W, P);          // pomiar
-    const H = 260 + bodyH + 150;
-    c.height = H;
+    c.width = W; c.height = 10;
+    // nagłówek: przy długiej nazwie mniejsza czcionka, najwyżej 3 linie
+    let tSize = 60, tLines;
+    for (;;) { ctx.font = "800 " + tSize + "px " + T.head; tLines = wrapLines(ctx, title, CW, 3); if (tLines.length <= 2 || tSize <= 44) break; tSize -= 8; }
+    ctx.font = "32px " + T.body; const sLines = sub ? wrapLines(ctx, sub, CW, 3) : [];
+    const headH = 130 + tLines.length * Math.round(tSize * 1.18) + sLines.length * 42 + 28;
+    const bodyH = body.measure(ctx, T, W, P);
+    const H = headH + bodyH + 150;
+    c.width = W; c.height = H;   // zmiana rozmiaru czyści płótno
     ctx.fillStyle = solid(T.bg) || "#05080a"; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = solid(T.card) || "rgba(255,255,255,.03)"; ctx.strokeStyle = T.glow; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(28, 28, W - 56, H - 56, 24) : ctx.rect(28, 28, W - 56, H - 56); ctx.fill(); ctx.stroke();
-    ctx.textBaseline = "alphabetic";
+    ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
     ctx.fillStyle = T.muted; ctx.font = "600 30px " + T.head; ctx.fillText("🎲 PLANSZOMAT", P, 110);
-    ctx.fillStyle = T.glow; ctx.font = "800 60px " + T.head; ctx.fillText(fitText(ctx, title, W - 2 * P), P, 190);
-    ctx.fillStyle = T.muted; ctx.font = "32px " + T.body; ctx.fillText(fitText(ctx, sub, W - 2 * P), P, 238);
-    ctx.save(); ctx.translate(0, 260); drawBody(ctx, T, W, P); ctx.restore();
+    let y = 110;
+    ctx.fillStyle = T.glow; ctx.font = "800 " + tSize + "px " + T.head;
+    tLines.forEach(l => { y += Math.round(tSize * 1.18); ctx.fillText(l, P, y); });
+    ctx.fillStyle = T.muted; ctx.font = "32px " + T.body;
+    sLines.forEach((l, i) => { y += i ? 42 : 48; ctx.fillText(l, P, y); });
+    ctx.save(); ctx.translate(0, headH); body.draw(ctx, T, W, P); ctx.restore();
     ctx.strokeStyle = T.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, H - 120); ctx.lineTo(W - P, H - 120); ctx.stroke();
     ctx.fillStyle = T.muted; ctx.font = "26px " + T.body; ctx.fillText("Planszomat · w co dziś gramy?", P, H - 72);
     return c;
@@ -2567,51 +2597,69 @@
       return {name: x.uid ? (acc.get(x.uid) || x.p) : x.p, pts: x.pts, place: pp, win: scoreWon(pl, x)};
     });
     const sub = fmt(pl.at) + ((pl.exps || []).length ? " · + " + pl.exps.map(e => e.name).join(", ") : "") + (pl.mode === "coop" ? (pl.coopWin ? " · kooperacja – wygrana" : " · kooperacja – przegrana") : "");
-    const RH = 96;
-    const canvas = await renderCard(playLabel(pl), sub, (ctx, T, W, P) => {
-      const h = 30 + rows.length * RH + 20;
-      if (!ctx) return h;
-      rows.forEach((r, i) => {
-        const y = 30 + i * RH;
-        if (r.win) { ctx.fillStyle = "rgba(255,255,255,.04)"; ctx.fillRect(P - 16, y, W - 2 * P + 32, RH - 12); }
-        if (MEDAL[r.place]) cup(ctx, P, y + 18, 48, MEDAL[r.place]);
-        ctx.fillStyle = r.win ? T.glow : T.ink; ctx.font = (r.win ? "800 " : "600 ") + "44px " + T.head;
-        ctx.fillText(fitText(ctx, r.name, W - 2 * P - 280), P + 76, y + 58);
-        if (r.pts !== undefined) { ctx.textAlign = "right"; ctx.fillText(String(r.pts), W - P, y + 58); ctx.textAlign = "left"; }
-      });
-      return h;
+    const LH = 52;   // wysokość linii nazwiska
+    const layout = (ctx, T, W, P) => {
+      let y = 24;
+      return rows.map(r => {
+        ctx.font = (r.win ? "800 " : "600 ") + "44px " + T.head;
+        const ptsW = r.pts !== undefined ? ctx.measureText(String(r.pts)).width + 40 : 0;
+        const lines = wrapLines(ctx, r.name, W - 2 * P - 76 - ptsW, 2);
+        const h = 34 + lines.length * LH; const o = {r, lines, y, h}; y += h + 10; return o;
+      }).concat([{end: y}]);
+    };
+    const canvas = await renderCard(playGameName(pl), sub, {
+      measure: (ctx, T, W, P) => layout(ctx, T, W, P).pop().end + 10,
+      draw: (ctx, T, W, P) => {
+        layout(ctx, T, W, P).forEach(o => {
+          if (o.end !== undefined) return;
+          const {r, lines, y, h} = o;
+          if (r.win) { ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.fillRect(P - 16, y, W - 2 * P + 32, h); }
+          if (MEDAL[r.place]) cup(ctx, P, y + (h - 48) / 2, 48, MEDAL[r.place]);
+          ctx.fillStyle = r.win ? T.glow : T.ink; ctx.font = (r.win ? "800 " : "600 ") + "44px " + T.head;
+          const top = y + (h - lines.length * LH) / 2 + 40;
+          lines.forEach((l, i) => ctx.fillText(l, P + 76, top + i * LH));
+          if (r.pts !== undefined) { ctx.textAlign = "right"; ctx.fillText(String(r.pts), W - P, y + h / 2 + 15); ctx.textAlign = "left"; }
+        });
+      }
     });
     shareCanvas(canvas, "Wynik: " + playLabel(pl));
   }
   async function shareH2H(){
     const d = h2hLast; if (!d) return;
     const first = n => String(n).split(" ")[0];
-    const canvas = await renderCard("Pojedynek", d.nA + "  vs  " + d.nB, (ctx, T, W, P) => {
-      const games = d.games.slice(0, 6), h = 404 + games.length * 64 + 20;
-      if (!ctx) return h;
-      ctx.textAlign = "center";
-      ctx.font = "800 150px " + T.head;
-      ctx.fillStyle = d.wa > d.wb ? T.glow : T.ink; ctx.fillText(String(d.wa), W * 0.27, 180);
-      ctx.fillStyle = d.wb > d.wa ? T.glow : T.ink; ctx.fillText(String(d.wb), W * 0.73, 180);
-      ctx.fillStyle = T.muted; ctx.font = "800 80px " + T.head; ctx.fillText(":", W / 2, 165);
-      ctx.font = "600 36px " + T.head;
-      ctx.fillStyle = T.ink; ctx.fillText(fitText(ctx, first(d.nA), W * 0.42), W * 0.27, 240); ctx.fillText(fitText(ctx, first(d.nB), W * 0.42), W * 0.73, 240);
-      ctx.textAlign = "left";
-      const tot = Math.max(1, d.wa + d.dr + d.wb), bw = W - 2 * P; let x = P;
-      [[d.wa, T.glow], [d.dr, T.muted], [d.wb, T.amber]].forEach(([n, col]) => { if (!n) return; const w = bw * n / tot; ctx.fillStyle = col; ctx.fillRect(x, 270, w - 4, 14); x += w; });
-      ctx.fillStyle = T.muted; ctx.font = "30px " + T.body;
-      ctx.fillText(fitText(ctx, plural(d.common, "wspólna partia", "wspólne partie", "wspólnych partii") + " · remisy: " + d.dr, W - 2 * P), P, 336);
-      ctx.fillText(fitText(ctx, "Najdłuższa seria: " + first(d.nA) + " " + d.bestA + " · " + first(d.nB) + " " + d.bestB, W - 2 * P), P, 380);
-      games.forEach((g, i) => {
-        const y = 404 + i * 64 + 44;
-        ctx.fillStyle = T.ink; ctx.font = "34px " + T.body; ctx.fillText(fitText(ctx, g.name + " (" + g.n + ")", W - 2 * P - 220), P, y);
-        ctx.textAlign = "right"; ctx.font = "700 36px " + T.head;
-        ctx.fillStyle = g.a > g.b ? T.glow : T.ink; ctx.fillText(String(g.a), W - P - 110, y);
-        ctx.fillStyle = T.muted; ctx.fillText(":", W - P - 70, y);
-        ctx.fillStyle = g.b > g.a ? T.amber : T.ink; ctx.fillText(String(g.b), W - P, y);
+    const games = d.games.slice(0, 6);
+    const gameLayout = (ctx, T, W, P) => {
+      ctx.font = "34px " + T.body; let y = 0;
+      return games.map(g => { const lines = wrapLines(ctx, g.name + " (" + g.n + ")", W - 2 * P - 240, 2); const o = {g, lines, y}; y += lines.length * 44 + 22; return o; }).concat([{end: y}]);
+    };
+    const canvas = await renderCard("Pojedynek", d.nA + "  vs  " + d.nB, {
+      measure: (ctx, T, W, P) => 420 + gameLayout(ctx, T, W, P).pop().end + 10,
+      draw: (ctx, T, W, P) => {
+        ctx.textAlign = "center";
+        ctx.font = "800 150px " + T.head;
+        ctx.fillStyle = d.wa > d.wb ? T.glow : T.ink; ctx.fillText(String(d.wa), W * 0.27, 170);
+        ctx.fillStyle = d.wb > d.wa ? T.glow : T.ink; ctx.fillText(String(d.wb), W * 0.73, 170);
+        ctx.fillStyle = T.muted; ctx.font = "800 80px " + T.head; ctx.fillText(":", W / 2, 155);
+        ctx.font = "600 36px " + T.head; ctx.fillStyle = T.ink;
+        ctx.fillText(fitText(ctx, first(d.nA), W * 0.42), W * 0.27, 230); ctx.fillText(fitText(ctx, first(d.nB), W * 0.42), W * 0.73, 230);
         ctx.textAlign = "left";
-      });
-      return h;
+        const tot = Math.max(1, d.wa + d.dr + d.wb), bw = W - 2 * P; let x = P;
+        [[d.wa, T.glow], [d.dr, T.muted], [d.wb, T.amber]].forEach(([n, col]) => { if (!n) return; const w = bw * n / tot; ctx.fillStyle = col; ctx.fillRect(x, 262, w - 4, 14); x += w; });
+        ctx.fillStyle = T.muted; ctx.font = "30px " + T.body;
+        ctx.fillText(fitText(ctx, plural(d.common, "wspólna partia", "wspólne partie", "wspólnych partii") + " · remisy: " + d.dr, W - 2 * P), P, 328);
+        ctx.fillText(fitText(ctx, "Najdłuższa seria: " + first(d.nA) + " " + d.bestA + " · " + first(d.nB) + " " + d.bestB, W - 2 * P), P, 372);
+        gameLayout(ctx, T, W, P).forEach(o => {
+          if (o.end !== undefined) return;
+          const {g, lines} = o, y = 420 + o.y + 34;
+          ctx.fillStyle = T.ink; ctx.font = "34px " + T.body;
+          lines.forEach((l, i) => ctx.fillText(l, P, y + i * 44));
+          ctx.textAlign = "right"; ctx.font = "700 36px " + T.head;
+          ctx.fillStyle = g.a > g.b ? T.glow : T.ink; ctx.fillText(String(g.a), W - P - 110, y);
+          ctx.fillStyle = T.muted; ctx.fillText(":", W - P - 70, y);
+          ctx.fillStyle = g.b > g.a ? T.amber : T.ink; ctx.fillText(String(g.b), W - P, y);
+          ctx.textAlign = "left";
+        });
+      }
     });
     shareCanvas(canvas, "Pojedynek: " + d.nA + " vs " + d.nB);
   }
