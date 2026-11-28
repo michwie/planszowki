@@ -18,6 +18,8 @@
     const el = $("toast"); el.textContent = t; el.classList.add("show");
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2200);
   }
+  window.toast = toast;   // dla komunikatów z części na Androida
+
   function newCode(){ let c = ""; for (let i = 0; i < 6; i++) c += CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return c; }
   function errMsg(e){
     const c = (e && e.code) || "";
@@ -860,6 +862,38 @@
     const tw = topWinners(ps);
     row("Najczęściej wygrywa", tw ? tw.names.join(", ") + " (" + plural(tw.wins, "wygrana", "wygrane", "wygranych") + ")" : "—");
     body.appendChild(dl);
+    if (ps.length) {
+      const sorted = ps.slice().sort((a, b) => b.at - a.at), acc = accounts(), LIM = 10;
+      const h = document.createElement("div"); h.className = "gihist";
+      h.innerHTML = '<span class="fl"></span><ul></ul>';
+      h.querySelector(".fl").textContent = "Historia partii (" + ps.length + ")";
+      const ul = h.querySelector("ul");
+      sorted.slice(0, LIM).forEach(p => {
+        const li = document.createElement("li");
+        li.innerHTML = '<span class="hd"></span><span class="hp"></span>';
+        li.querySelector(".hd").textContent = fmt(p.at);
+        const hp = li.querySelector(".hp");
+        const nm = sc => sc.uid ? (acc.get(sc.uid) || sc.p) : sc.p;
+        if (p.mode === "coop") hp.textContent = (p.coopWin ? "🏆 wygrana: " : "przegrana: ") + (p.scores || []).map(nm).join(", ");
+        else {
+          const sc = (p.scores || []).slice().sort((a, b) => (scoreWon(p, b) - scoreWon(p, a)) || (p.mode === "min" ? 1 : -1) * ((a.pts ?? -Infinity) - (b.pts ?? -Infinity)));
+          const allWin = sc.length > 1 && sc.every(x => scoreWon(p, x));
+          sc.forEach((x, i) => {
+            if (i) hp.appendChild(document.createTextNode(" · "));
+            const w = scoreWon(p, x) && !allWin, el = document.createElement(w ? "b" : "span");
+            el.textContent = (w ? "🏆 " : "") + nm(x) + (x.pts !== undefined ? " " + x.pts : "");
+            hp.appendChild(el);
+          });
+        }
+        if ((p.exps || []).length) { const e = document.createElement("small"); e.textContent = " + " + p.exps.map(x => x.name).join(", "); hp.appendChild(e); }
+        ul.appendChild(li);
+      });
+      const more = document.createElement("button"); more.className = "link gimore";
+      more.textContent = sorted.length > LIM ? "Pokaż wszystkie (" + sorted.length + ") w „Wszystkie wyniki” ›" : "Otwórz w „Wszystkie wyniki” ›";
+      more.onclick = () => { Object.assign(arF, {group: "all", game: g.id + "|" + game.id, player: "", from: "", to: "", limit: 50}); openOv("ar"); renderAllRes(); };
+      h.appendChild(more);
+      body.appendChild(h);
+    }
     const note = document.createElement("p"); note.className = "ginote";
     note.textContent = "Statystyki obejmują wyniki, które widzisz: rozgrywki z Twoim udziałem i wyniki wpisane przez Ciebie.";
     body.appendChild(note);
@@ -1936,10 +1970,12 @@
     const mayEdit = canEdit(g);
     const li = document.createElement("li");
     li.innerHTML = '<div class="rb"><div class="rt"><b></b><span></span></div><div class="rs"></div></div>' +
+      '<button class="ib sh" title="Udostępnij jako obrazek" aria-label="Udostępnij">⤴</button>' +
       (mayEdit ? '<button class="ib ed" title="Edytuj wynik">✎</button><button class="ib del" title="Usuń wynik">🗑</button>' : '');
     li.querySelector("b").textContent = playLabel(pl);
     li.querySelector(".rt span").textContent = fmt(pl.at) + (groups.length > 1 && g ? " · " + g.name : "");
     fillPlayers(li.querySelector(".rs"), pl, acc);
+    li.querySelector(".sh").onclick = () => shareResult(pl);
     if (mayEdit) {
       li.querySelector(".ed").onclick = () => { ui.resArmed = null; openResult(null, null, pl); };
       li.querySelector(".del").onclick = () => confirmDialog({title: "Usunąć wynik?", text: playLabel(pl) + " z " + fmt(pl.at) + ". Gra wróci do losowania u graczy z tej partii.", icon: "🗑", yes: "Usuń", danger: true, onYes: () => {
@@ -2013,6 +2049,7 @@
   $("addResult").onclick = () => openResult(null, null);
   // ---------- Pojedynki 1 na 1 ----------
   const h2h = {a: "", b: ""};
+  let h2hLast = null;
   function renderH2H(plays, acc){
     const card = $("openH2h");
     const names = new Map(), together = new Map();
@@ -2046,6 +2083,7 @@
     res.forEach(r => { if (r.d && r.d === runWho) run++; else { run = r.d ? 1 : 0; runWho = r.d; } if (runWho > 0) bestA = Math.max(bestA, run); if (runWho < 0) bestB = Math.max(bestB, run); });
     cur = run; curWho = runWho;
     const body = $("h2hBody"); body.innerHTML = "";
+    h2hLast = null;
     if (!common.length) { body.innerHTML = '<p class="h2hnone">Ci gracze nie grali jeszcze razem.</p>'; return; }
     // wynik pojedynku: liczby pod wybranymi graczami + pasek proporcji
     const top = document.createElement("div"); top.className = "h2hscore";
@@ -2093,6 +2131,10 @@
       t.appendChild(tr);
     });
     body.appendChild(t);
+    h2hLast = {nA, nB, wa, wb, dr, common: common.length, bestA, bestB,
+      games: [...per.values()].sort((x, y) => y.n - x.n || cmp(x.name, y.name))};
+    const sb = document.createElement("button"); sb.className = "listbtn h2hshare"; sb.textContent = "⤴ Udostępnij pojedynek";
+    sb.onclick = shareH2H; body.appendChild(sb);
   }
 
   // ===== Profil gracza i Rekordy w grach (z wyników, które widzę) =====
@@ -2474,6 +2516,116 @@
     finally { btn.disabled = false; }
   };
 
+
+
+  // ================= UDOSTĘPNIANIE JAKO OBRAZEK =================
+  const CUP_PATH = "M7 3h10v2h3v3a4 4 0 0 1-4.1 4A5 5 0 0 1 13 14.8V18h3v3H8v-3h3v-3.2A5 5 0 0 1 8.1 12 4 4 0 0 1 4 8V5h3zm-1 4v1a2 2 0 0 0 1.4 1.9A5 5 0 0 1 7 8V7zm11 0v1c0 .6-.1 1.3-.4 1.9A2 2 0 0 0 18 8V7z";
+  const MEDAL = {1: "#f5c518", 2: "#c9d1d9", 3: "#cd7f32"};
+  function themeVars(){
+    const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+    return {bg: v("--bg") || "#05080a", card: v("--card") || "#0b1210", ink: v("--ink") || "#d6ffe6", muted: v("--muted") || "#6f9a80",
+      glow: v("--glow") || "#00ff88", line: v("--line") || "#1f3a2c", amber: v("--amber") || "#ffcc33",
+      head: v("--font-head") || "sans-serif", body: v("--font-body") || "sans-serif"};
+  }
+  const solid = c => /gradient|url\(/.test(c) ? null : c;
+  function fitText(ctx, text, max){ let t = String(text); if (ctx.measureText(t).width <= max) return t; while (t.length > 1 && ctx.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; }
+  // rysuje kartę: nagłówek, treść (funkcja draw dostaje kontekst i zwraca wysokość), stopka
+  async function renderCard(title, sub, drawBody){
+    try { await document.fonts.ready; } catch(e){}
+    const T = themeVars(), W = 1080, P = 72;
+    const c = document.createElement("canvas"), ctx = c.getContext("2d");
+    c.width = W; c.height = 4000;
+    const bodyH = drawBody(null, T, W, P);          // pomiar
+    const H = 260 + bodyH + 150;
+    c.height = H;
+    ctx.fillStyle = solid(T.bg) || "#05080a"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = solid(T.card) || "rgba(255,255,255,.03)"; ctx.strokeStyle = T.glow; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(28, 28, W - 56, H - 56, 24) : ctx.rect(28, 28, W - 56, H - 56); ctx.fill(); ctx.stroke();
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = T.muted; ctx.font = "600 30px " + T.head; ctx.fillText("🎲 PLANSZOMAT", P, 110);
+    ctx.fillStyle = T.glow; ctx.font = "800 60px " + T.head; ctx.fillText(fitText(ctx, title, W - 2 * P), P, 190);
+    ctx.fillStyle = T.muted; ctx.font = "32px " + T.body; ctx.fillText(fitText(ctx, sub, W - 2 * P), P, 238);
+    ctx.save(); ctx.translate(0, 260); drawBody(ctx, T, W, P); ctx.restore();
+    ctx.strokeStyle = T.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, H - 120); ctx.lineTo(W - P, H - 120); ctx.stroke();
+    ctx.fillStyle = T.muted; ctx.font = "26px " + T.body; ctx.fillText("Planszomat · w co dziś gramy?", P, H - 72);
+    return c;
+  }
+  function cup(ctx, x, y, size, color){
+    ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24); ctx.fillStyle = color; ctx.fill(new Path2D(CUP_PATH)); ctx.restore();
+  }
+  async function shareResult(pl){
+    const acc = accounts();
+    const sorted = (pl.scores || []).slice().sort((a, b) => (scoreWon(pl, b) - scoreWon(pl, a)) || (pl.mode === "min" ? 1 : -1) * ((a.pts ?? -Infinity) - (b.pts ?? -Infinity)));
+    const hasPts = pl.mode !== "coop" && sorted.every(x => x.pts !== undefined);
+    let place = 0, prev;
+    const rows = sorted.map((x, i) => {
+      let pp;
+      if (scoreWon(pl, x)) pp = 1;
+      else if (hasPts) { place = (i && x.pts === prev) ? place : i + 1; pp = Math.max(2, place); }
+      else pp = 0;
+      if (hasPts) prev = x.pts;
+      return {name: x.uid ? (acc.get(x.uid) || x.p) : x.p, pts: x.pts, place: pp, win: scoreWon(pl, x)};
+    });
+    const sub = fmt(pl.at) + ((pl.exps || []).length ? " · + " + pl.exps.map(e => e.name).join(", ") : "") + (pl.mode === "coop" ? (pl.coopWin ? " · kooperacja – wygrana" : " · kooperacja – przegrana") : "");
+    const RH = 96;
+    const canvas = await renderCard(playLabel(pl), sub, (ctx, T, W, P) => {
+      const h = 30 + rows.length * RH + 20;
+      if (!ctx) return h;
+      rows.forEach((r, i) => {
+        const y = 30 + i * RH;
+        if (r.win) { ctx.fillStyle = "rgba(255,255,255,.04)"; ctx.fillRect(P - 16, y, W - 2 * P + 32, RH - 12); }
+        if (MEDAL[r.place]) cup(ctx, P, y + 18, 48, MEDAL[r.place]);
+        ctx.fillStyle = r.win ? T.glow : T.ink; ctx.font = (r.win ? "800 " : "600 ") + "44px " + T.head;
+        ctx.fillText(fitText(ctx, r.name, W - 2 * P - 280), P + 76, y + 58);
+        if (r.pts !== undefined) { ctx.textAlign = "right"; ctx.fillText(String(r.pts), W - P, y + 58); ctx.textAlign = "left"; }
+      });
+      return h;
+    });
+    shareCanvas(canvas, "Wynik: " + playLabel(pl));
+  }
+  async function shareH2H(){
+    const d = h2hLast; if (!d) return;
+    const first = n => String(n).split(" ")[0];
+    const canvas = await renderCard("Pojedynek", d.nA + "  vs  " + d.nB, (ctx, T, W, P) => {
+      const games = d.games.slice(0, 6), h = 404 + games.length * 64 + 20;
+      if (!ctx) return h;
+      ctx.textAlign = "center";
+      ctx.font = "800 150px " + T.head;
+      ctx.fillStyle = d.wa > d.wb ? T.glow : T.ink; ctx.fillText(String(d.wa), W * 0.27, 180);
+      ctx.fillStyle = d.wb > d.wa ? T.glow : T.ink; ctx.fillText(String(d.wb), W * 0.73, 180);
+      ctx.fillStyle = T.muted; ctx.font = "800 80px " + T.head; ctx.fillText(":", W / 2, 165);
+      ctx.font = "600 36px " + T.head;
+      ctx.fillStyle = T.ink; ctx.fillText(fitText(ctx, first(d.nA), W * 0.42), W * 0.27, 240); ctx.fillText(fitText(ctx, first(d.nB), W * 0.42), W * 0.73, 240);
+      ctx.textAlign = "left";
+      const tot = Math.max(1, d.wa + d.dr + d.wb), bw = W - 2 * P; let x = P;
+      [[d.wa, T.glow], [d.dr, T.muted], [d.wb, T.amber]].forEach(([n, col]) => { if (!n) return; const w = bw * n / tot; ctx.fillStyle = col; ctx.fillRect(x, 270, w - 4, 14); x += w; });
+      ctx.fillStyle = T.muted; ctx.font = "30px " + T.body;
+      ctx.fillText(fitText(ctx, plural(d.common, "wspólna partia", "wspólne partie", "wspólnych partii") + " · remisy: " + d.dr, W - 2 * P), P, 336);
+      ctx.fillText(fitText(ctx, "Najdłuższa seria: " + first(d.nA) + " " + d.bestA + " · " + first(d.nB) + " " + d.bestB, W - 2 * P), P, 380);
+      games.forEach((g, i) => {
+        const y = 404 + i * 64 + 44;
+        ctx.fillStyle = T.ink; ctx.font = "34px " + T.body; ctx.fillText(fitText(ctx, g.name + " (" + g.n + ")", W - 2 * P - 220), P, y);
+        ctx.textAlign = "right"; ctx.font = "700 36px " + T.head;
+        ctx.fillStyle = g.a > g.b ? T.glow : T.ink; ctx.fillText(String(g.a), W - P - 110, y);
+        ctx.fillStyle = T.muted; ctx.fillText(":", W - P - 70, y);
+        ctx.fillStyle = g.b > g.a ? T.amber : T.ink; ctx.fillText(String(g.b), W - P, y);
+        ctx.textAlign = "left";
+      });
+      return h;
+    });
+    shareCanvas(canvas, "Pojedynek: " + d.nA + " vs " + d.nB);
+  }
+  async function shareCanvas(canvas, title){
+    const url = canvas.toDataURL("image/png");
+    if (Android && Android.shareImage) { Android.shareImage(url.split(",")[1], title); return; }
+    try {
+      const blob = await (await fetch(url)).blob();
+      const file = new File([blob], "planszomat.png", {type: "image/png"});
+      if (navigator.canShare && navigator.canShare({files: [file]})) { await navigator.share({files: [file], title}); return; }
+    } catch(e){ if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = url; a.download = "planszomat.png"; document.body.appendChild(a); a.click(); a.remove();
+    toast("Zapisano obrazek");
+  }
 
   // ================= KOPIE NA SERWERZE =================
   // Przy uruchomieniu (najwyżej raz dziennie) kopia grup trafia do backups/{uid}/snaps; trzymamy 3 ostatnie.

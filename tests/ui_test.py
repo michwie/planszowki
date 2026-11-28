@@ -419,6 +419,35 @@ def powiekszenie_okladki(c):
     return pg
 
 @test
+def historia_partii_w_oknie_gry(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#allList li.game:has-text('Azul') .info"); pg.wait_for_timeout(300)
+    t = pg.inner_text("#giBody")
+    assert "HISTORIA PARTII (2)" in t.upper(), t
+    rows = pg.query_selector_all("#giBody .gihist li")
+    assert len(rows) == 2 and "Kasia Nowak 9" in rows[0].inner_text(), [r.inner_text() for r in rows]
+    pg.click("#giBody .gimore"); pg.wait_for_timeout(400)
+    assert visible(pg, "#ar") and pg.input_value("#arGame") == "G1|a1", "nie otworzono wyników przefiltrowanych do gry"
+    assert len(pg.query_selector_all("#arList > li")) == 2
+    return pg
+
+@test
+def udostepnianie_obrazka(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
+    with pg.expect_download() as dl:
+        pg.click("#resList .sh >> nth=0")
+    data = open(dl.value.path(), "rb").read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 5000, "obrazek wyniku nie powstał"
+    pg.click("#openH2h"); pg.wait_for_timeout(300)
+    with pg.expect_download() as dl2:
+        pg.click("#h2hBody .h2hshare")
+    import shutil; shutil.copy(dl2.value.path(), "/tmp/h2h_share.png"); shutil.copy(dl.value.path(), "/tmp/res_share.png")
+    assert open(dl2.value.path(), "rb").read()[:4] == b"\x89PNG", "obrazek pojedynku nie powstał"
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):

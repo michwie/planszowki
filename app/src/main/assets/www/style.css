@@ -606,3 +606,14 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .gtab .gtc{flex:none;font-size:11px;color:var(--muted)}
 .gtab.on{border-color:var(--glow);background:var(--green-soft)}
 .gtab.on .gtn{color:var(--glow);text-shadow:0 0 8px rgba(var(--glow-rgb),calc(.5*var(--gs)))}
+/* historia partii w oknie gry */
+.gihist{margin-top:14px}
+.gihist ul{list-style:none;margin:6px 0 0;padding:0}
+.gihist li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.gihist .hd{flex:none;width:82px;color:var(--muted)}
+.gihist .hp{flex:1;min-width:0;overflow-wrap:anywhere}
+.gihist .hp b{color:var(--glow)}
+.gihist .hp small{color:var(--muted)}
+.gihist .gimore{margin-top:8px}
+.h2hshare{display:block;width:100%;margin:14px 0 4px}
+.res .ib.sh{font-size:15px}

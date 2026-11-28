@@ -376,6 +376,32 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pickCover() { runOnUiThread(MainActivity.this::pickCover); }
 
+        /** Udostępnienie obrazka (PNG w base64) przez systemowe okno „Udostępnij”. */
+        @JavascriptInterface
+        public void shareImage(String base64, String title) {
+            new Thread(() -> {
+                try {
+                    File dir = new File(getCacheDir(), "shared");
+                    //noinspection ResultOfMethodCallIgnored
+                    dir.mkdirs();
+                    File f = new File(dir, "planszomat.png");
+                    try (FileOutputStream out = new FileOutputStream(f)) { out.write(Base64.decode(base64, Base64.DEFAULT)); }
+                    Uri uri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    runOnUiThread(() -> {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType("image/png");
+                        i.putExtra(Intent.EXTRA_STREAM, uri);
+                        if (title != null) i.putExtra(Intent.EXTRA_SUBJECT, title);
+                        i.setClipData(ClipData.newRawUri("", uri));
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, "Udostępnij"));
+                    });
+                } catch (Exception e) {
+                    js("window.toast&&toast('Nie udało się udostępnić obrazka')");
+                }
+            }).start();
+        }
+
         /** Zapis kopii zapasowej do pliku tekstowego. Wynik: window.onFileSaved(true|false). */
         @JavascriptInterface
         public void saveTextFile(String name, String text) { runOnUiThread(() -> MainActivity.this.saveTextFile(name, text)); }
