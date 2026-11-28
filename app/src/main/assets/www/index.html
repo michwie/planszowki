@@ -203,6 +203,8 @@
       <div class="gecovrow"><div id="geCover"></div><div class="gecovbtns"><button type="button" class="ghost" id="geCovAdd">📷 Dodaj okładkę</button><button type="button" class="link" id="geCovDel">Usuń okładkę</button></div></div>
       <label class="fl" for="geName">Nazwa gry</label>
       <input type="text" id="geName" maxlength="80" autocomplete="off">
+      <label class="fl" for="geNote">Notatka do gry (opcjonalnie)</label>
+      <textarea id="geNote" maxlength="500" rows="3" placeholder="np. zasady domowe, o czym pamiętać przy rozkładaniu"></textarea>
       <span class="fl">Losowanie i rozszerzenia</span>
       <div class="gehint">Wykluczone wersje nie biorą udziału w losowaniu.</div>
       <button type="button" class="gebtn geall" id="geAllOff"></button>
@@ -299,6 +301,11 @@
       </div>
       <label class="fl" for="rfDate">Data</label>
       <input type="date" id="rfDate">
+      <div class="rfpd">
+        <label class="rfpl"><span class="fl">Miejsce (opcjonalnie)</span><input type="text" id="rfPlace" list="rfPlaces" maxlength="40" placeholder="np. u Michała" autocomplete="off"></label>
+        <label class="rfdu"><span class="fl">Czas gry (min)</span><input type="number" id="rfDur" inputmode="numeric" min="1" max="1440" step="1" placeholder="np. 60"></label>
+      </div>
+      <datalist id="rfPlaces"></datalist>
       <span class="fl">Kto wygrywa</span>
       <div class="chips" id="rfMode" style="margin-bottom:0"></div>
       <div id="rfCoop" hidden>
@@ -574,6 +581,7 @@
         <li>Naciśnij <b>Gramy! ✓</b>, aby przyjąć wylosowaną grę, lub <b>Losuj inną</b>, aby wylosować ponownie.</li>
         <li>Po zakończeniu rozgrywki naciśnij <b>Wpisz wynik po grze</b> (punkt 7.3).</li>
       </ol>
+      <p>Jeśli gra ma notatkę (punkt 5.7), jest ona wyświetlana pod wylosowanym tytułem oraz po naciśnięciu <b>Gramy! ✓</b>. Od naciśnięcia <b>Gramy! ✓</b> aplikacja liczy czas partii i wpisuje go do formularza wyniku.</p>
       <h4>4.2. Zasady losowania</h4>
       <ul>
         <li>Losowane są gry z grup, w których masz rolę właściciela lub Mistrza Gry.</li>
@@ -656,12 +664,13 @@
       <ul>
         <li><b>Okładka</b>: <b>📷 Dodaj okładkę</b> pozwala wybrać zdjęcie z galerii lub zrobić je aparatem. <b>Usuń okładkę</b> usuwa okładkę. Zmiana okładki zapisuje się od razu.</li>
         <li><b>Nazwa gry</b>.</li>
+        <li><b>Notatka do gry</b> (opcjonalnie, do 500 znaków): np. zasady domowe albo to, o czym pamiętać przy rozkładaniu gry. Notatka jest widoczna po wylosowaniu gry, po naciśnięciu <b>Gramy! ✓</b> i w oknie informacji o grze.</li>
         <li><b>Losowanie i rozszerzenia</b>: lista wersji gry. Przy każdej wersji znajduje się przycisk <b>⊘ Wyklucz</b>, który wyklucza ją z losowania; przy wersji wykluczonej w jego miejscu jest <b>↺ Przywróć</b>. Przy rozszerzeniach pod tym przyciskiem znajduje się <b>🗑 Usuń</b>. Przycisk <b>⊘ Wyklucz całą grę z losowania</b> wyklucza wszystkie wersje naraz.</li>
         <li><b>nowe rozszerzenie…</b>: wpisz nazwę i naciśnij <b>+</b>.</li>
         <li><b>Przenieś do innej grupy</b> (przy kilku grupach): naciśnij nazwę grupy docelowej i potwierdź. Gra zostaje przeniesiona od razu.</li>
         <li><b>🗑 Usuń grę</b>: usuwa grę z grupy po potwierdzeniu. Zapisane wyniki pozostają.</li>
       </ul>
-      <p>Przycisk <b>✓ Zapisz</b> zapisuje nazwę, rozszerzenia i wykluczenia. Przycisk <b>Anuluj</b> zamyka okno bez zapisywania tych zmian.</p>
+      <p>Przycisk <b>✓ Zapisz</b> zapisuje nazwę, notatkę, rozszerzenia i wykluczenia. Przycisk <b>Anuluj</b> zamyka okno bez zapisywania tych zmian.</p>
       <p class="note">Uwaga: wykluczenie z losowania dotyczy wszystkich osób, które losują z gier tej grupy. Nie zmienia stanu rozegranych gier ani wyników.</p>
       <h4>5.8. Informacje o grze</h4>
       <p>Okno informacji (przycisk <b>ⓘ</b> lub tytuł na ekranie startowym) zawiera:</p>
@@ -669,8 +678,10 @@
         <li>datę dodania gry i każdego rozszerzenia,</li>
         <li>datę ostatniej rozgrywki,</li>
         <li>liczbę partii, przy grze z rozszerzeniami także w podziale na wersje,</li>
+        <li>średni czas partii (jeśli przy wynikach wpisano czas gry),</li>
         <li>gracza, który najczęściej wygrywa, z liczbą wygranych,</li>
-        <li><b>Historia partii</b>: 10 ostatnich partii tej gry, od najnowszej, z datą, graczami i punktami. Zwycięzca jest oznaczony pucharem.</li>
+        <li>notatkę do gry (jeśli jest),</li>
+        <li><b>Historia partii</b>: 10 ostatnich partii tej gry, od najnowszej, z datą, miejscem, czasem gry, graczami i punktami. Zwycięzca jest oznaczony pucharem.</li>
       </ul>
       <p>Przycisk <b>Otwórz w „Wszystkie wyniki”</b> pod historią otwiera wszystkie wyniki tej gry, gdzie można je edytować i usuwać.</p>
       <p class="note">Dla gier dodanych przed wersją 1.3 daty dodania mogą być niedostępne.</p>
@@ -716,6 +727,7 @@
       <ol>
         <li>Naciśnij <b>+ Dodaj wynik</b> albo, po losowaniu, <b>Wpisz wynik po grze</b>.</li>
         <li>Wybierz grę i datę rozgrywki.</li>
+        <li>Opcjonalnie wpisz <b>Miejsce</b> (aplikacja podpowiada miejsca użyte wcześniej i pamięta ostatnie) oraz <b>Czas gry</b> w minutach. Jeśli wynik wpisujesz po naciśnięciu <b>Gramy! ✓</b>, czas jest wpisany automatycznie i można go poprawić.</li>
         <li>W grze z rozszerzeniami zaznacz, w co grano: wersję podstawową albo jedno lub kilka rozszerzeń.</li>
         <li>Wybierz sposób wyłaniania zwycięzcy: <b>Najwięcej pkt</b>, <b>Najmniej pkt</b> lub <b>Kooperacja</b>.</li>
         <li>Dodaj graczy z listy albo wpisz imię nowego gracza.</li>
@@ -739,7 +751,7 @@
       </ul>
       <p>Przycisk <b>⤴ Udostępnij pojedynek</b> na dole okna tworzy obrazek z wynikiem pojedynku (punkt 7.8).</p>
       <h4>7.5. Ostatnie wyniki</h4>
-      <p>Blok zawiera 15 najnowszych wyników. Gracze są wymienieni w kolejności zajętych miejsc, z punktami. Złoty, srebrny i brązowy puchar oznaczają miejsca 1–3 w partii; przy równej liczbie punktów gracze dzielą miejsce. W kooperacji puchar otrzymują tylko zwycięzcy.</p>
+      <p>Blok zawiera 15 najnowszych wyników. Pod nazwą gry widoczne są data, miejsce i czas gry (jeśli zostały wpisane). Gracze są wymienieni w kolejności zajętych miejsc, z punktami. Złoty, srebrny i brązowy puchar oznaczają miejsca 1–3 w partii; przy równej liczbie punktów gracze dzielą miejsce. W kooperacji puchar otrzymują tylko zwycięzcy.</p>
       <ul>
         <li><b>⤴</b>: udostępnienie wyniku jako obrazka, np. w komunikatorze (punkt 7.8).</li>
         <li><b>✎</b>: edycja wyniku. Po zmianie gry, wersji, daty lub graczy oznaczenia rozegranych gier są aktualizowane automatycznie.</li>

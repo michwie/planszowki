@@ -448,6 +448,49 @@ def udostepnianie_obrazka(c):
     return pg
 
 @test
+def notatka_do_gry(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#allList li.game:has-text('Catan') .xed"); pg.wait_for_timeout(300)
+    pg.fill("#geNote", "Złodziej zaczyna na pustyni.\nRunda bez handlu."); pg.click("#geSave"); pg.wait_for_timeout(500)
+    games = {x["id"]: x for x in docs(pg)["groups/G1/shelf/main"]["games"]}
+    assert games["c1"].get("note", "").startswith("Złodziej"), games["c1"]
+    pg.click("#allList li.game:has-text('Catan') .info"); pg.wait_for_timeout(300)
+    assert "Złodziej zaczyna" in pg.inner_text("#giBody"), "brak notatki w oknie gry"
+    pg.click("[data-close=gi]"); pg.click("[data-close=ov]")
+    # wykluczamy pozostałe gry, żeby wylosować Catan
+    pg.evaluate("""() => { const S = JSON.parse(localStorage.getItem('__fbmock'));
+      S.docs['groups/G1/shelf/main'].games.forEach(g => { if (g.id !== 'c1') { g.off = true; (g.exps||[]).forEach(e => e.off = true); } });
+      localStorage.setItem('__fbmock', JSON.stringify(S)); }""")
+    pg.reload(); pg.wait_for_timeout(1500)
+    pg.click("#tabbar .tb[data-view=draw]"); pg.click("#drawBtn"); pg.wait_for_timeout(2600)
+    assert "Złodziej zaczyna" in pg.inner_text("#stage"), "brak notatki po wylosowaniu: " + pg.inner_text("#stage")
+    pg.click("#playBtn"); pg.wait_for_timeout(300)
+    assert "Złodziej zaczyna" in pg.inner_text("#stage"), "brak notatki po Gramy"
+    return pg
+
+@test
+def miejsce_i_czas_partii(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=results]"); pg.click("#addResult"); pg.wait_for_timeout(300)
+    pg.select_option("#rfGame", "G1|c1")
+    pg.fill("#rfPlace", "u Michała"); pg.fill("#rfDur", "75")
+    pg.select_option("#rfPick", "u:uA"); pg.fill("#rfPlayers .pl >> nth=0 >> input", "10")
+    pg.select_option("#rfPick", "u:uK"); pg.fill("#rfPlayers .pl >> nth=1 >> input", "8")
+    pg.click("#rfSave"); pg.wait_for_timeout(600)
+    new = [v for k, v in docs(pg).items() if "/plays/" in k and v["gameId"] == "c1"][0]
+    assert new.get("place") == "u Michała" and new.get("duration") == 75, new
+    t = pg.inner_text("#resList")
+    assert "u Michała" in t and "1 h 15 min" in t, t
+    pg.click("#addResult"); pg.wait_for_timeout(300)
+    assert pg.input_value("#rfPlace") == "u Michała", "ostatnie miejsce nie zostało zapamiętane"
+    pg.click("[data-close=rf]")
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#allList li.game:has-text('Catan') .info"); pg.wait_for_timeout(300)
+    assert "1 h 15 min" in pg.inner_text("#giBody"), "brak średniego czasu w oknie gry"
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):

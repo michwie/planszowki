@@ -98,6 +98,7 @@
     return [...s.values()].sort(cmp);
   }
   function setStatus(t){ $("status").textContent = t; }
+  function fmtDur(min){ min = Math.round(min); if (min < 60) return min + " min"; const h = Math.floor(min / 60), m = min % 60; return h + " h" + (m ? " " + m + " min" : ""); }
   function fmtDT(ts){ const d = new Date(ts); return fmt(ts) + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
   const q = t => "„" + t + "”";
   // ---------- dziennik zmian (Change Log) ----------
@@ -686,7 +687,7 @@
     const f = ui.drawn && findGame(ui.drawn, ui.drawnGid);
     if (!f) return;
     const exp = findExp(f.game, ui.drawnExp);
-    ui.drawn = null; ui.justPlayed = {id: f.game.id, gid: f.group.id, exp: exp ? exp.id : null};
+    ui.drawn = null; ui.justPlayed = {id: f.game.id, gid: f.group.id, exp: exp ? exp.id : null, start: Date.now()};
     renderDraw();
     toast("Miłej gry! Po partii wpisz wynik – wtedy gra wypadnie z losowania.");
   }
@@ -728,6 +729,11 @@
       el.appendChild(b);
     });
   }
+  function noteBox(text){
+    const d = document.createElement("div"); d.className = "gnote";
+    d.innerHTML = '<span class="gnl">📝 Notatka</span><span class="gnt"></span>';
+    d.querySelector(".gnt").textContent = text; return d;
+  }
   function renderDraw(){
     const pool = poolVariants();
     const left = pool.filter(x => !isVPlayed(x.group, x.game, x.exp)).length;
@@ -745,9 +751,11 @@
       else if (exps(drawn.game).length) xv.textContent = "wersja podstawowa";
       else xv.remove();
       stage.querySelector(".grp").textContent = drawn.group.name;
+      if (drawn.game.note) stage.appendChild(noteBox(drawn.game.note));
     } else if (jp) {
       stage.innerHTML = '<div class="hint">Gracie w:</div><div class="name" style="font-size:20px;margin-top:4px"></div><button class="stagebtn">Wpisz wynik po grze</button>';
       stage.querySelector(".name").textContent = vlabel(jp.game, findExp(jp.game, ui.justPlayed.exp));
+      if (jp.game.note) stage.insertBefore(noteBox(jp.game.note), stage.querySelector(".stagebtn"));
       stage.querySelector(".stagebtn").onclick = () => openResult(jp.game.id, jp.group.id, null, ui.justPlayed.exp);
     } else if (!groups.length) stage.innerHTML = '<div class="hint">Utwórz grupę albo dołącz do grupy znajomych.</div>';
     else if (!groups.some(canEdit)) stage.innerHTML = '<div class="hint">Jesteś graczem w swoich grupach – gry losuje właściciel lub Mistrz Gry. Swoje wyniki zobaczysz w zakładce Wyniki.</div>';
@@ -859,9 +867,12 @@
       });
       row("Partie według wersji", per);
     }
+    const durs = ps.map(p => p.duration).filter(x => x > 0);
+    if (durs.length) row("Średni czas partii", fmtDur(Math.round(durs.reduce((a, b) => a + b, 0) / durs.length)) + " (z " + plural(durs.length, "partii", "partii", "partii") + ")");
     const tw = topWinners(ps);
     row("Najczęściej wygrywa", tw ? tw.names.join(", ") + " (" + plural(tw.wins, "wygrana", "wygrane", "wygranych") + ")" : "—");
     body.appendChild(dl);
+    if (game.note) body.appendChild(noteBox(game.note));
     if (ps.length) {
       const sorted = ps.slice().sort((a, b) => b.at - a.at), acc = accounts(), LIM = 10;
       const h = document.createElement("div"); h.className = "gihist";
@@ -872,6 +883,7 @@
         const li = document.createElement("li");
         li.innerHTML = '<span class="hd"></span><span class="hp"></span>';
         li.querySelector(".hd").textContent = fmt(p.at);
+        if (p.place || p.duration) { const m = document.createElement("small"); m.className = "hm"; m.textContent = [p.place, p.duration ? fmtDur(p.duration) : ""].filter(Boolean).join(" · "); li.querySelector(".hd").appendChild(m); }
         const hp = li.querySelector(".hp");
         const nm = sc => sc.uid ? (acc.get(sc.uid) || sc.p) : sc.p;
         if (p.mode === "coop") hp.textContent = (p.coopWin ? "🏆 wygrana: " : "przegrana: ") + (p.scores || []).map(nm).join(", ");
@@ -1026,7 +1038,7 @@
   let ge = null;
   function openGameEdit(g, game){
     ge = {gid: g.id, gameId: game.id, orig: game, baseOff: !!game.off, exps: exps(game).map(e => Object.assign({}, e)), removed: []};
-    $("geName").value = game.name; $("geNew").value = ""; $("geErr").textContent = "";
+    $("geName").value = game.name; $("geNote").value = game.note || ""; $("geNew").value = ""; $("geErr").textContent = "";
     renderGameEdit(); openOv("ge");
   }
   function offBtn(isOff, onToggle){
@@ -1109,13 +1121,16 @@
     // aktualny stan gry (żeby nie zgubić zmian zrobionych w międzyczasie) + zmiany z okna
     const newExps = exps(game).filter(e => !removedIds.has(e.id)).map(e => draft.has(e.id) ? flag(e, draft.get(e.id).off) : e)
       .concat(ge.exps.filter(e => e.isNew).map(e => flag({id: e.id, name: e.name, added: e.added}, e.off)));
+    const note = $("geNote").value.trim().slice(0, 500);
     const ng = flag(Object.assign({}, game, {name: nm}), ge.baseOff);
+    if (note) ng.note = note; else delete ng.note;
     if (newExps.length || exps(game).length) ng.exps = newExps;
     const added = ge.exps.filter(e => e.isNew).map(e => e.name);
     const offNow = [], onNow = [];
     if (!!game.off !== ge.baseOff) (ge.baseOff ? offNow : onNow).push(vlabel(ng, null));
     newExps.forEach(e => { const was = exps(game).find(o => o.id === e.id); if (!!(was ? was.off : false) !== !!e.off) (e.off ? offNow : onNow).push(nm + " + " + e.name); });
     const txt = [nm !== game.name ? "Zmiana nazwy gry " + q(game.name) + " na " + q(nm) : "",
+      (note || "") !== (game.note || "") ? (note ? "Zmiana notatki do gry " : "Usunięcie notatki do gry ") + q(nm) : "",
       added.length ? "Dodanie rozszerzeń " + added.map(q).join(", ") + " do gry " + q(nm) : "",
       ge.removed.length ? "Usunięcie rozszerzeń " + ge.removed.map(q).join(", ") + " z gry " + q(nm) : "",
       offNow.length ? "Wykluczenie z losowania: " + offNow.map(q).join(", ") : "",
@@ -1707,6 +1722,7 @@
       if (!findGame(edit.gameId, edit.groupId)) { const o = document.createElement("option"); o.value = optVal(edit.groupId, edit.gameId); o.textContent = edit.gameName + " (usunięta z listy)"; sel.insertBefore(o, sel.firstChild); }
       sel.value = optVal(edit.groupId, edit.gameId);
       $("rfDate").value = dateStr(edit.at);
+      $("rfPlace").value = edit.place || ""; $("rfDur").value = edit.duration || "";
       $("rfTitle").textContent = "Edytuj wynik"; $("rfSave").textContent = "Zapisz zmiany";
     } else {
       const pick = (gameId && findGame(gameId, gid)) || games[0];
@@ -1714,9 +1730,15 @@
              exps: new Set(presetExp && findExp(pick.game, presetExp) ? [presetExp] : []) };
       sel.value = optVal(rf.gid, rf.gameId);
       $("rfDate").value = todayStr();
+      $("rfPlace").value = lsGet("pl-last-place", "") || "";
+      // czas partii: od naciśnięcia „Gramy!” (jeśli wpisujemy wynik tej gry, w ciągu 8 godzin)
+      const jp = ui.justPlayed, mins = jp && jp.start && jp.id === pick.game.id ? Math.round((Date.now() - jp.start) / 60000) : 0;
+      $("rfDur").value = mins >= 5 && mins <= 480 ? mins : "";
       $("rfTitle").textContent = "Nowy wynik"; $("rfSave").textContent = "Zapisz wynik";
     }
     $("rfErr").textContent = ""; $("rfManageList").hidden = true;
+    const places = [...new Set(allPlays().map(p => p.place).filter(Boolean))].sort(cmp);
+    $("rfPlaces").innerHTML = ""; places.forEach(pl => { const o = document.createElement("option"); o.value = pl; $("rfPlaces").appendChild(o); });
     renderRfExps(); renderRF(); openOv("rf");
   }
   function computeWinners(){   // zwraca klucze zwycięzców
@@ -1837,6 +1859,10 @@
                    winners: scores.filter(x => x.win).map(x => x.p),
                    createdBy: rf.editId ? (rf.orig.createdBy || me.uid) : me.uid, createdByName: rf.editId ? (rf.orig.createdByName || me.name) : me.name };
     if (rf.mode === "coop") play.coopWin = rf.coopWin;
+    const place = $("rfPlace").value.trim().replace(/\s+/g, " ").slice(0, 40);
+    const dur = Math.round(parseFloat(String($("rfDur").value).replace(",", ".")));
+    if (place) { play.place = place; lsSet("pl-last-place", place); }
+    if (dur > 0 && dur <= 1440) play.duration = dur;
     const selExps = f ? exps(f.game).filter(e => rf.exps.has(e.id)) : (rf.orig && rf.orig.exps) || [];
     play.exps = selExps.map(e => ({id: e.id, name: e.name}));
     // kto widzi wynik: gracze z kontem + osoba, która go teraz zapisuje.
@@ -1974,6 +2000,11 @@
       (mayEdit ? '<button class="ib ed" title="Edytuj wynik">✎</button><button class="ib del" title="Usuń wynik">🗑</button>' : '');
     li.querySelector("b").textContent = playLabel(pl);
     li.querySelector(".rt span").textContent = fmt(pl.at) + (groups.length > 1 && g ? " · " + g.name : "");
+    if (pl.place || pl.duration) {
+      const m = document.createElement("div"); m.className = "rmeta";
+      m.textContent = [pl.place ? "📍 " + pl.place : "", pl.duration ? "⏱ " + fmtDur(pl.duration) : ""].filter(Boolean).join("   ");
+      li.querySelector(".rt").after(m);
+    }
     fillPlayers(li.querySelector(".rs"), pl, acc);
     li.querySelector(".sh").onclick = () => shareResult(pl);
     if (mayEdit) {
@@ -2406,7 +2437,7 @@
   function backupText(){
     const data = { v: 2, exportedAt: Date.now(),
       groups: groups.filter(canEdit).map(g => ({ id: g.id, name: g.name,
-        games: (g.games || []).map(x => ({id: x.id, name: x.name, played: isVPlayed(g, x, null), playedAt: myPlayed(g)[x.id] || null, off: !!x.off,
+        games: (g.games || []).map(x => ({id: x.id, name: x.name, note: x.note || undefined, played: isVPlayed(g, x, null), playedAt: myPlayed(g)[x.id] || null, off: !!x.off,
           expansions: exps(x).map(e => ({id: e.id, name: e.name, played: isVPlayed(g, x, e), playedAt: myPlayed(g)[vkey(x, e)] || null, off: !!e.off}))})),
         history: myHistory(g), players: g.players || [],
         log: (logsBy[g.id] || []).map(e => ({at: e.at, name: e.name, type: e.type, text: e.text, scope: e.scope || "group"})) })),
@@ -2461,6 +2492,7 @@
         const played = {};
         const games = (og.games || []).filter(x => x && x.name).map(x => {
           const gm = {id: cleanId(x.id), name: String(x.name).slice(0, 80)};
+          if (x.note) gm.note = String(x.note).slice(0, 500);
           if (x.played) played[gm.id] = Number(x.playedAt) || Date.now();
           if (x.off) gm.off = true;
           const ex = (Array.isArray(x.expansions) ? x.expansions : []).filter(e => e && e.name).map(e => {
@@ -2596,7 +2628,7 @@
       if (hasPts) prev = x.pts;
       return {name: x.uid ? (acc.get(x.uid) || x.p) : x.p, pts: x.pts, place: pp, win: scoreWon(pl, x)};
     });
-    const sub = fmt(pl.at) + ((pl.exps || []).length ? " · + " + pl.exps.map(e => e.name).join(", ") : "") + (pl.mode === "coop" ? (pl.coopWin ? " · kooperacja – wygrana" : " · kooperacja – przegrana") : "");
+    const sub = fmt(pl.at) + (pl.place ? " · " + pl.place : "") + (pl.duration ? " · " + fmtDur(pl.duration) : "") + ((pl.exps || []).length ? " · + " + pl.exps.map(e => e.name).join(", ") : "") + (pl.mode === "coop" ? (pl.coopWin ? " · kooperacja – wygrana" : " · kooperacja – przegrana") : "");
     const LH = 52;   // wysokość linii nazwiska
     const layout = (ctx, T, W, P) => {
       let y = 24;
