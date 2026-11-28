@@ -95,7 +95,8 @@
   <div class="view" id="v-games" hidden>
   <section class="card">
     <h2>Zarządzanie grupą</h2>
-    <div class="tabs" id="tabs"></div>
+    <div class="gacts" id="groupActs"></div>
+    <div class="gtabs" id="tabs"></div>
     <div id="groupBox">
       <div class="grouphead">
         <input type="text" id="groupName" maxlength="40" aria-label="Nazwa grupy">
@@ -103,7 +104,7 @@
       </div>
       <p class="rolenote" id="roleNote" hidden></p>
     </div>
-    <div id="noGroups" class="empty" hidden>Nie masz jeszcze żadnej grupy. Utwórz ją przyciskiem „+ grupa” albo dołącz do grupy znajomych kodem.</div>
+    <div id="noGroups" class="empty" hidden>Nie masz jeszcze żadnej grupy. Utwórz ją przyciskiem „+ Nowa grupa” albo dołącz do grupy znajomych przyciskiem „⇥ Dołącz kodem”.</div>
   </section>
   <button class="listbtn h2hopen" id="openRec" hidden>🏅 Rekordy w grach</button>
   <section class="card" id="gamesCard">
@@ -257,7 +258,7 @@
       <form id="ngForm">
         <div class="nginfo">
           <p><b>Grupa</b> to wspólna kolekcja gier dla osób, które grają razem, np. rodziny, paczki znajomych albo klubu. Ma własną listę gier, wyniki, ranking i członków zapraszanych kodem.</p>
-          <p>Nową grupę utwórz tylko wtedy, gdy chcesz prowadzić osobną kolekcję z innymi osobami. Jeśli chcesz dołączyć do istniejącej grupy, zamknij to okno i użyj przycisku <b>⇥ kod</b>.</p>
+          <p>Nową grupę utwórz tylko wtedy, gdy chcesz prowadzić osobną kolekcję z innymi osobami. Jeśli chcesz dołączyć do istniejącej grupy, zamknij to okno i użyj przycisku <b>⇥ Dołącz kodem</b>.</p>
         </div>
         <label class="fl" for="ngName">Nazwa grupy</label>
         <input type="text" id="ngName" maxlength="40" autocomplete="off" placeholder="np. Dom, Klub, Wyjazd">
@@ -586,10 +587,10 @@
       <h3>5. Zakładka Gry</h3>
       <p>Zakładka zawiera blok <b>Zarządzanie grupą</b>, przycisk <b>🏅 Rekordy w grach</b> i blok <b>Moje gry</b>.</p>
       <h4>5.1. Zarządzanie grupą</h4>
-      <p>Karty na górze bloku odpowiadają Twoim grupom. Liczba w nawiasie to liczba gier w grupie; w grupach, w których masz rolę gracza, zamiast liczby jest dopisek <b>· gracz</b>. Naciśnięcie karty wybiera grupę.</p>
+      <p>W pierwszym wierszu bloku znajdują się przyciski <b>+ Nowa grupa</b> i <b>⇥ Dołącz kodem</b>. Pod nimi, jedna pod drugą, wyświetlane są Twoje grupy. Przy nazwie grupy widoczna jest liczba gier, a w grupach, w których masz rolę gracza, napis <b>gracz</b>. Naciśnięcie grupy wybiera ją.</p>
       <ul>
-        <li><b>+ grupa</b>: otwiera okno <b>Nowa grupa</b>. Wpisz nazwę i naciśnij <b>Utwórz grupę</b>. Nazwa musi mieć co najmniej 2 znaki i nie może powtarzać nazwy innej Twojej grupy (także w koszu).</li>
-        <li><b>⇥ kod</b>: dołączenie do grupy za pomocą kodu (punkt 5.3).</li>
+        <li><b>+ Nowa grupa</b>: otwiera okno <b>Nowa grupa</b>. Wpisz nazwę i naciśnij <b>Utwórz grupę</b>. Nazwa musi mieć co najmniej 2 znaki i nie może powtarzać nazwy innej Twojej grupy (także w koszu).</li>
+        <li><b>⇥ Dołącz kodem</b>: dołączenie do grupy za pomocą kodu (punkt 5.3).</li>
         <li><b>nazwa</b>: nazwa wybranej grupy. Zmiana zapisuje się automatycznie, jeśli nazwa nie powtarza nazwy innej Twojej grupy.</li>
         <li><b>⚙</b>: ustawienia grupy (punkt 5.2).</li>
       </ul>
@@ -613,7 +614,7 @@
       <p class="note">Uwaga: łączone są wyniki, które widzisz. Wyniki wpisane bez Twojego udziału musi połączyć osoba, która je wpisała.</p>
       <h4>5.3. Dołączanie do grupy</h4>
       <ol>
-        <li>W bloku <b>Zarządzanie grupą</b> naciśnij <b>⇥ kod</b>.</li>
+        <li>W bloku <b>Zarządzanie grupą</b> naciśnij <b>⇥ Dołącz kodem</b>.</li>
         <li>Wpisz kod otrzymany od właściciela lub Mistrza Gry.</li>
         <li>Naciśnij <b>Dołącz</b>.</li>
       </ol>

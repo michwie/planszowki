@@ -388,7 +388,7 @@ def nowa_grupa_w_oknie_z_unikalna_nazwa(c):
     pg = c.open(seed())
     n = lambda: len([k for k in docs(pg) if k.startswith("groups/") and k.count("/") == 1])
     before = n()
-    pg.click("#tabbar .tb[data-view=games]"); pg.click("#tabs .addg"); pg.wait_for_timeout(300)
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#groupActs .addg"); pg.wait_for_timeout(300)
     assert visible(pg, "#ngOv"), "brak okna nowej grupy"
     assert n() == before, "grupa nie może powstać bez potwierdzenia"
     pg.click("#ngBtn"); pg.wait_for_timeout(200)
@@ -398,7 +398,7 @@ def nowa_grupa_w_oknie_z_unikalna_nazwa(c):
     pg.fill("#ngName", "Klub planszówkowy"); pg.click("#ngBtn"); pg.wait_for_timeout(800)
     assert n() == before + 1 and not visible(pg, "#ngOv"), "grupa nie została utworzona"
     assert any(v.get("name") == "Klub planszówkowy" for k, v in docs(pg).items() if k.startswith("groups/") and k.count("/") == 1)
-    pg.click("#tabs .addg"); pg.wait_for_timeout(200); pg.click("#ngCancel"); pg.wait_for_timeout(200)
+    pg.click("#groupActs .addg"); pg.wait_for_timeout(200); pg.click("#ngCancel"); pg.wait_for_timeout(200)
     assert not visible(pg, "#ngOv") and n() == before + 1, "Anuluj nie powinno tworzyć grupy"
     return pg
 

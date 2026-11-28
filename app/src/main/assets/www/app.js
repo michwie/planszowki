@@ -868,21 +868,25 @@
   function renderGroup(){
     const tabs = $("tabs"); tabs.innerHTML = "";
     if (ui.tab >= groups.length) ui.tab = Math.max(0, groups.length - 1);
+    // grupy jako kafelki zawijane do kolejnych linii – pełne nazwy zawsze widoczne
     groups.forEach((g, i) => {
       const b = document.createElement("button");
-      b.className = "tab" + (ui.tab === i ? " on" : "");
-      b.textContent = g.name + (canEdit(g) ? " (" + (g.games || []).length + ")" : " · gracz");
+      b.className = "gtab" + (ui.tab === i ? " on" : "");
+      b.innerHTML = '<span class="gtn"></span><span class="gtc"></span>';
+      b.querySelector(".gtn").textContent = g.name;
+      b.querySelector(".gtc").textContent = canEdit(g) ? plural((g.games || []).length, "gra", "gry", "gier") : "gracz";
       b.onclick = () => { ui.tab = i; ui.armed = null; ui.moving = null; renderGroup(); };
       tabs.appendChild(b);
     });
-    if (groups.length < MAX_GROUPS) {
-      const add = document.createElement("button");
-      add.className = "tab addg"; add.textContent = "+ grupa"; add.onclick = addGroup;
-      tabs.appendChild(add);
-    }
+    // akcje w osobnym rzędzie
+    const acts = $("groupActs"); acts.innerHTML = "";
+    const add = document.createElement("button");
+    add.className = "gact addg"; add.textContent = "+ Nowa grupa"; add.onclick = addGroup;
+    add.disabled = groups.length >= MAX_GROUPS; if (add.disabled) add.title = "Osiągnięto limit grup";
+    acts.appendChild(add);
     const jn = document.createElement("button");
-    jn.className = "tab joing"; jn.textContent = "⇥ kod"; jn.title = "Dołącz do grupy kodem"; jn.onclick = openJoin;
-    tabs.appendChild(jn);
+    jn.className = "gact joing"; jn.textContent = "⇥ Dołącz kodem"; jn.onclick = openJoin;
+    acts.appendChild(jn);
 
     $("groupBox").hidden = !groups.length; $("noGroups").hidden = !!groups.length;
     if (!groups.length) { $("gamesCard").hidden = true; return; }

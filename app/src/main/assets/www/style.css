@@ -593,3 +593,16 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .nginfo p{font-size:13px;line-height:1.5;color:var(--ink);margin:0 0 6px}
 .nginfo p:last-child{margin:0}
 .nginfo b{color:var(--glow);font-weight:600}
+/* Zarządzanie grupą: rząd akcji, pod nim grupy jedna pod drugą */
+.gacts{display:flex;gap:8px;margin-bottom:10px}
+.gact{flex:1;background:none;border:1px dashed var(--line);border-radius:6px;padding:9px 10px;font:inherit;font-size:13px;cursor:pointer;box-shadow:none;white-space:nowrap}
+.gact.addg{color:var(--amber)}
+.gact.joing{color:var(--muted)}
+.gact:disabled{opacity:.4;cursor:not-allowed}
+.gtabs{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.gtabs:empty{display:none}
+.gtab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);font:inherit;cursor:pointer;box-shadow:none}
+.gtab .gtn{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.gtab .gtc{flex:none;font-size:11px;color:var(--muted)}
+.gtab.on{border-color:var(--glow);background:var(--green-soft)}
+.gtab.on .gtn{color:var(--glow);text-shadow:0 0 8px rgba(var(--glow-rgb),calc(.5*var(--gs)))}
