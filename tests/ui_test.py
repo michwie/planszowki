@@ -58,7 +58,7 @@ class Ctx:
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         pg.goto(self.url)
-        pg.evaluate("s => { localStorage.clear(); localStorage.setItem('__fbmock', s); }", json.dumps(data))
+        pg.evaluate("s => { localStorage.clear(); localStorage.setItem('__fbmock', s); localStorage.setItem('pl-tour-uA', '1'); localStorage.setItem('pl-tour-uK', '1'); }", json.dumps(data))
         pg.reload(); pg.wait_for_timeout(1500)
         return pg
 
@@ -488,6 +488,39 @@ def miejsce_i_czas_partii(c):
     pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
     pg.click("#allList li.game:has-text('Catan') .info"); pg.wait_for_timeout(300)
     assert "1 h 15 min" in pg.inner_text("#giBody"), "brak średniego czasu w oknie gry"
+    return pg
+
+@test
+def samouczek(c):
+    pg = c.open(seed())
+    pg.evaluate("localStorage.removeItem('pl-tour-uA')"); pg.reload(); pg.wait_for_timeout(4500)
+    assert visible(pg, "#tour"), "samouczek nie uruchomił się po pierwszym starcie"
+    seen = []
+    for _ in range(30):
+        seen.append(pg.inner_text("#tourTitle"))
+        if pg.inner_text("#tourNext") == "Zakończ": break
+        pg.click("#tourNext"); pg.wait_for_timeout(250)
+    assert "Lista gier" in seen and "Pojedynki" in seen and "To wszystko!" in seen, seen
+    pg.click("#tourNext"); pg.wait_for_timeout(300)
+    assert not visible(pg, "#tour"), "samouczek się nie zamknął"
+    pg.reload(); pg.wait_for_timeout(4000)
+    assert not visible(pg, "#tour"), "samouczek uruchomił się drugi raz"
+    pg.click("#tabbar .tb[data-view=more]"); pg.click("#openTour"); pg.wait_for_timeout(300)
+    assert visible(pg, "#tour"), "nie można uruchomić samouczka z menu"
+    pg.click("#tourSkip"); pg.wait_for_timeout(300)
+    assert not visible(pg, "#tour")
+    return pg
+
+@test
+def samouczek_dla_gracza_pomija_niedostepne(c):
+    pg = c.open(seed(cur="k@x"))
+    pg.click("#tabbar .tb[data-view=more]"); pg.click("#openTour"); pg.wait_for_timeout(300)
+    seen = []
+    for _ in range(30):
+        seen.append(pg.inner_text("#tourTitle"))
+        if pg.inner_text("#tourNext") == "Zakończ": break
+        pg.click("#tourNext"); pg.wait_for_timeout(250)
+    assert "Dodawanie wyniku" not in seen and "Lista gier" not in seen, seen
     return pg
 
 @test

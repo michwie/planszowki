@@ -140,6 +140,7 @@
     <section class="card menu">
       <h2>Więcej</h2>
       <button class="mitem" id="openHelp"><span class="mi">?</span>Instrukcja</button>
+      <button class="mitem" id="openTour"><span class="mi">➜</span>Samouczek</button>
       <button class="mitem" id="openChanges"><span class="mi">✦</span>Zmiany!</button>
       <button class="mitem" id="openTheme"><span class="mi">◐</span>Motyw: <span id="themeName">Matrix</span></button>
       <button class="mitem" id="openBk"><span class="mi">⛁</span>Kopia zapasowa</button>
@@ -545,6 +546,15 @@
       </ol>
       <p>Instrukcję można otworzyć przed zalogowaniem przyciskiem <b>? Instrukcja</b> na ekranie logowania.</p>
 
+      <h4>2.5. Samouczek</h4>
+      <p>Po pierwszym zalogowaniu na urządzeniu uruchamia się samouczek. Podświetla kolejne elementy aplikacji i krótko je opisuje, sam przełączając zakładki.</p>
+      <ul>
+        <li><b>Dalej ›</b> i <b>‹ Wstecz</b>: przejście do następnego lub poprzedniego kroku.</li>
+        <li><b>Pomiń samouczek</b>: kończy samouczek od razu. Nie uruchomi się on już sam przy kolejnych startach aplikacji.</li>
+        <li>Przycisk <b>Wstecz</b> telefonu również zamyka samouczek.</li>
+      </ul>
+      <p>Samouczek można uruchomić ponownie w <b>Więcej › Samouczek</b>. Kroki dotyczące funkcji niedostępnych w Twojej roli są pomijane.</p>
+
       <h3>3. Ekran startowy i nawigacja</h3>
       <h4>3.1. Ekran startowy</h4>
       <p>Ekran startowy wyświetla się po każdym uruchomieniu aplikacji. Zawiera dwa bloki:</p>
@@ -778,6 +788,7 @@
       <h3>8. Zakładka Więcej</h3>
       <h4>8.1. Instrukcja</h4>
       <p>Otwiera niniejszą instrukcję.</p>
+      <p>Pod pozycją <b>Instrukcja</b> znajduje się <b>Samouczek</b>, który ponownie oprowadza po aplikacji (punkt 2.5).</p>
       <h4>8.2. Zmiany!</h4>
       <p>Wyświetla listę zmian w trzech ostatnich wersjach aplikacji: numer wersji, datę wydania i opis zmian.</p>
       <h4>8.3. Motyw</h4>
@@ -846,6 +857,17 @@
         <p class="by">Planszomat · © 2026 by Michał „Misiek” W.</p>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ================= SAMOUCZEK ================= -->
+<div class="tour" id="tour" hidden>
+  <div class="tspot" id="tourSpot" hidden></div>
+  <div class="tbox" id="tourBox" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div class="tstep" id="tourStep"></div>
+    <div class="ttitle" id="tourTitle"></div>
+    <div class="ttext" id="tourText"></div>
+    <div class="tbtns"><button class="link" id="tourSkip">Pomiń samouczek</button><span></span><button class="ghost" id="tourPrev">‹ Wstecz</button><button class="ok" id="tourNext">Dalej ›</button></div>
   </div>
 </div>
 

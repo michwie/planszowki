@@ -309,6 +309,7 @@
     }, err => { setStatus("Błąd połączenia z bazą: " + errMsg(err)); });
     startRegs(user);
     scheduleAutoSnap();
+    maybeStartTour();
     subPrefs(user);
     checkUpdate();
   }
@@ -1252,6 +1253,7 @@
   document.querySelectorAll(".ov").forEach(o => o.addEventListener("click", e => { if (e.target === o && !FORM_OV.has(o.id)) closeOv(o.id); }));
   // przycisk "wstecz" Androida: zamyka okno, jeśli jakieś jest otwarte
   window.appBack = function(){
+    if (!$("tour").hidden) { endTour(); return true; }
     const open = [...document.querySelectorAll(".ov:not([hidden])")];
     if (open.length) { open.sort((a, b) => (+a.style.zIndex || 20) - (+b.style.zIndex || 20)); closeOv(open[open.length - 1].id); return true; }
     if (!$("appView").hidden && curView !== "draw" && curView !== "home") { showView("draw"); return true; }
@@ -2705,6 +2707,85 @@
     } catch(e){ if (e && e.name === "AbortError") return; }
     const a = document.createElement("a"); a.href = url; a.download = "planszomat.png"; document.body.appendChild(a); a.click(); a.remove();
     toast("Zapisano obrazek");
+  }
+
+
+  // ================= SAMOUCZEK =================
+  // Po pierwszym zalogowaniu na danym urządzeniu (i na żądanie: Więcej › Samouczek) podświetla kolejne elementy.
+  // Kroki z elementem, którego nie widać (np. przyciski niedostępne dla gracza), są pomijane.
+  const TOUR = [
+    {title: "Witaj w Planszomacie!", text: "Pokażę Ci w kilku krokach, jak działa aplikacja. W każdej chwili możesz pominąć samouczek."},
+    {view: "home", el: "#drawStats", title: "Ekran startowy", text: "Po uruchomieniu widzisz najczęściej i najrzadziej graną grę. Naciśnij tytuł, aby zobaczyć szczegóły gry."},
+    {el: "#tabbar", title: "Pasek zakładek", text: "Na dole przełączasz zakładki: Losuj, Gry, Aktualności (dzwonek), Wyniki i Więcej."},
+    {view: "draw", el: "#pool", title: "Z których grup losować", text: "Jeśli należysz do kilku grup, wybierz, z których ma być losowana gra."},
+    {view: "draw", el: "#drawBtn", title: "Losowanie", text: "Naciśnij „Losuj grę”. Potem „Gramy! ✓”, aby przyjąć grę, albo „Losuj inną”. Po partii wpisz wynik – dopiero wtedy gra wypada z losowania."},
+    {view: "games", el: "#groupActs", title: "Grupy", text: "„+ Nowa grupa” tworzy wspólną kolekcję gier. „⇥ Dołącz kodem” dołącza Cię do grupy znajomych."},
+    {view: "games", el: "#tabs", title: "Twoje grupy", text: "Tu wybierasz grupę. Pod listą jest nazwa grupy i przycisk ⚙ z członkami, rolami i kodami zaproszeń."},
+    {view: "games", el: "#openRec", title: "Rekordy w grach", text: "Najlepsze i najsłabsze wyniki, średnia punktów i kto najczęściej wygrywa w każdej grze."},
+    {view: "games", el: "#openList", title: "Lista gier", text: "Tu dodajesz gry. Przy każdej grze: ⓘ informacje i historia partii, ✎ edycja – okładka, notatka, rozszerzenia, wykluczanie z losowania."},
+    {view: "games", el: "#tabbar .tbbell", title: "Aktualności", text: "Kto, kiedy i co zmienił. Gdy ktoś doda coś nowego, dzwonek świeci na czerwono."},
+    {view: "results", el: "#openPf", title: "Profil gracza", text: "Statystyki gracza: partie, wygrane, forma, ulubiona gra i rywale."},
+    {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę, graczy i punkty. Możesz też wpisać miejsce i czas gry."},
+    {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca."},
+    {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie i wyniki w poszczególnych grach."},
+    {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 usuwa."},
+    {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi grupami i ustawienia konta."},
+    {view: "more", el: "#openTour", title: "To wszystko!", text: "Samouczek uruchomisz ponownie tutaj. Szczegóły znajdziesz w Instrukcji. Miłej gry!"}
+  ];
+  let tourI = -1, tourSteps = [];
+  const tourKey = () => "pl-tour-" + (me ? me.uid : "");
+  const tourVisible = sel => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return (el.offsetParent !== null || getComputedStyle(el).position === "fixed") && r.width > 0 && r.height > 0 ? el : null; };
+  function startTour(){
+    document.querySelectorAll(".ov:not([hidden])").forEach(o => closeOv(o.id));
+    tourSteps = TOUR.slice(); tourI = -1; $("tour").hidden = false; tourGo(1);
+  }
+  function endTour(){
+    $("tour").hidden = true; tourI = -1; lsSet(tourKey(), 1);
+    showView("home");
+  }
+  function tourGo(dir){
+    let i = tourI;
+    for (;;) {
+      i += dir;
+      if (i < 0) { i = 0; break; }
+      if (i >= tourSteps.length) { endTour(); return; }
+      const st = tourSteps[i];
+      if (st.view) showView(st.view);
+      if (!st.el || tourVisible(st.el)) break;
+    }
+    tourI = i; tourShow();
+  }
+  function tourShow(){
+    const st = tourSteps[tourI], spot = $("tourSpot"), box = $("tourBox");
+    $("tourTitle").textContent = st.title; $("tourText").textContent = st.text;
+    const total = tourSteps.length;
+    $("tourStep").textContent = (tourI + 1) + " / " + total;
+    $("tourPrev").hidden = tourI === 0;
+    $("tourNext").textContent = tourI === total - 1 ? "Zakończ" : "Dalej ›";
+    const el = st.el && tourVisible(st.el);
+    box.style.top = box.style.bottom = "";
+    if (!el) { spot.hidden = true; box.classList.add("center"); return; }
+    box.classList.remove("center");
+    if (getComputedStyle(el).position !== "fixed") el.scrollIntoView({block: "center"});
+    requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect(), pad = 6, vh = window.innerHeight;
+      const top = Math.max(4, r.top - pad), h = Math.min(r.height + 2 * pad, vh - top - 4);
+      spot.hidden = false;
+      Object.assign(spot.style, {top: top + "px", left: Math.max(4, r.left - pad) + "px", width: Math.min(r.width + 2 * pad, window.innerWidth - 8) + "px", height: h + "px"});
+      // dymek pod elementem, a gdy brak miejsca – nad nim
+      const below = vh - (top + h), bh = box.offsetHeight + 16;
+      if (below >= bh || below >= top) box.style.top = Math.min(top + h + 12, vh - bh) + "px";
+      else box.style.top = Math.max(8, top - bh) + "px";
+    });
+  }
+  $("tourNext").onclick = () => tourGo(1);
+  $("tourPrev").onclick = () => tourGo(-1);
+  $("tourSkip").onclick = endTour;
+  $("openTour").onclick = startTour;
+  window.addEventListener("resize", () => { if (!$("tour").hidden) tourShow(); });
+  function maybeStartTour(){
+    if (lsGet(tourKey(), 0)) return;
+    setTimeout(() => { if (me && !$("appView").hidden && $("tour").hidden && !document.querySelector(".ov:not([hidden])")) startTour(); }, 2500);
   }
 
   // ================= KOPIE NA SERWERZE =================
