@@ -524,6 +524,77 @@ def samouczek_dla_gracza_pomija_niedostepne(c):
     return pg
 
 @test
+def wynik_w_trybie_miejsca(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=results]"); pg.click("#addResult"); pg.wait_for_timeout(300)
+    pg.select_option("#rfGame", "G1|c1")
+    pg.click("#rfMode .chip:has-text('Miejsca')"); pg.wait_for_timeout(100)
+    pg.select_option("#rfPick", "u:uA"); pg.select_option("#rfPick", "u:uK")
+    pg.fill("#rfNewPl", "Zosia"); pg.press("#rfNewPl", "Enter"); pg.wait_for_timeout(100)
+    assert len(pg.query_selector_all("#rfPlayers select.plc")) == 3, "brak wyboru miejsca"
+    # Kasia 1., Zosia 2., Michał 3.
+    pg.select_option("#rfPlayers .pl >> nth=1 >> select", "1")
+    pg.select_option("#rfPlayers .pl >> nth=2 >> select", "2")
+    pg.select_option("#rfPlayers .pl >> nth=0 >> select", "3")
+    assert "Kasia" in pg.inner_text("#rfPreview"), pg.inner_text("#rfPreview")
+    pg.click("#rfSave"); pg.wait_for_timeout(600)
+    new = [v for k, v in docs(pg).items() if "/plays/" in k and v["gameId"] == "c1"][0]
+    assert new["mode"] == "place" and new["winners"] == ["Kasia Nowak"], new
+    assert {s["p"]: s["place"] for s in new["scores"]} == {"Michał": 3, "Kasia Nowak": 1, "Zosia": 2}, new["scores"]
+    assert all("pts" not in s for s in new["scores"])
+    first = pg.query_selector("#resList > li")
+    t = first.inner_text()
+    assert t.index("Kasia") < t.index("Zosia") < t.index("Michał") and "1." in t and "3." in t, t
+    assert len(first.query_selector_all(".cup")) == 3, "brak trzech pucharów"
+    # kolejny wynik tej gry: tryb Miejsca zapamiętany
+    pg.click("#addResult"); pg.wait_for_timeout(300); pg.select_option("#rfGame", "G1|c1"); pg.wait_for_timeout(100)
+    assert "on" in pg.get_attribute("#rfMode .chip:has-text('Miejsca')", "class"), "tryb nie został zapamiętany"
+    pg.click("[data-close=rf]")
+    # pojedynek liczy miejsca (Kasia wyżej niż Michał)
+    pg.click("#openH2h"); pg.wait_for_timeout(300)
+    assert "CATAN (1)" in pg.inner_text("#h2hBody").upper()
+    return pg
+
+@test
+def nowa_gra_z_punktowaniem(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#openNewGame"); pg.wait_for_timeout(300)
+    assert visible(pg, "#ngmOv"), "brak okna Nowa gra"
+    assert not pg.query_selector_all("#ngModes .chip.on"), "punktowanie nie powinno być wybrane z góry"
+    pg.fill("#ngGame", "Wsiąść do pociągu"); pg.click("#ngmBtn"); pg.wait_for_timeout(200)
+    assert "punktowania" in pg.inner_text("#ngErr2"), "gra bez punktowania nie powinna się dodać"
+    pg.fill("#ngGame", "azul"); pg.click("#ngModes .chip:has-text('Najwięcej')"); pg.click("#ngmBtn"); pg.wait_for_timeout(200)
+    assert "już w grupie" in pg.inner_text("#ngErr2"), "powtórzona nazwa powinna być odrzucona"
+    pg.fill("#ngGame", "Wsiąść do pociągu"); pg.click("#ngModes .chip:has-text('Miejsca')"); pg.click("#ngmBtn"); pg.wait_for_timeout(600)
+    g = [x for x in docs(pg)["groups/G1/shelf/main"]["games"] if x["name"] == "Wsiąść do pociągu"]
+    assert g and g[0].get("mode") == "place", g
+    # formularz wyniku: punktowanie z gry
+    pg.click("[data-close=ov]"); pg.click("#tabbar .tb[data-view=results]"); pg.click("#addResult"); pg.wait_for_timeout(300)
+    pg.select_option("#rfGame", "G1|" + g[0]["id"]); pg.wait_for_timeout(100)
+    assert "on" in pg.get_attribute("#rfMode .chip:has-text('Miejsca')", "class"), "punktowanie gry nie zostało wybrane"
+    pg.click("[data-close=rf]")
+    # edycja: zmiana punktowania
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#allList li.game:has-text('Wsiąść') .xed"); pg.wait_for_timeout(300)
+    assert "on" in pg.get_attribute("#geModes .chip:has-text('Miejsca')", "class")
+    pg.click("#geModes .chip:has-text('Kooperacja')"); pg.click("#geSave"); pg.wait_for_timeout(500)
+    g = [x for x in docs(pg)["groups/G1/shelf/main"]["games"] if x["name"] == "Wsiąść do pociągu"]
+    assert g[0].get("mode") == "coop", g
+    return pg
+
+@test
+def punktowanie_istniejacych_gier_z_ostatniego_wyniku(c):
+    d = seed()
+    d["docs"]["groups/G1/plays/p9"] = play("w1", "Wiedźmin", NOW, [dict(M, pts=1, win=True)])
+    d["docs"]["groups/G1/plays/p9"]["mode"] = "min"
+    pg = c.open(d); pg.wait_for_timeout(1500)
+    games = {x["id"]: x for x in docs(pg)["groups/G1/shelf/main"]["games"]}
+    assert games["a1"].get("mode") == "max" and games["w1"].get("mode") == "min", games
+    assert "mode" not in games["c1"], "gra bez wyników nie powinna dostać punktowania"
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):
@@ -540,7 +611,8 @@ def main():
         exe = os.environ.get("CHROME")
         b = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
         c = Ctx(b, url)
-        for t in TESTS:
+        only = os.environ.get("ONLY")
+        for t in [t for t in TESTS if not only or only in t.__name__]:
             pg = None
             try:
                 pg = t(c)
@@ -558,7 +630,8 @@ def main():
             finally:
                 if pg is not None: pg.close()
         b.close()
-    print(f"\n{len(TESTS) - fails}/{len(TESTS)} testów przeszło")
+    n = len([t for t in TESTS if not os.environ.get("ONLY") or os.environ["ONLY"] in t.__name__])
+    print(f"\n{n - fails}/{n} testów przeszło")
     sys.exit(1 if fails else 0)
 
 if __name__ == "__main__":

@@ -183,11 +183,7 @@
 <div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-label="Lista wszystkich gier">
   <div class="ovin">
     <div class="ovhead"><h2>Wszystkie gry</h2><button class="ovclose" data-close="ov" aria-label="Zamknij">✕</button></div>
-    <form class="add" id="addForm">
-      <select id="newGameGroup" aria-label="Grupa" hidden></select>
-      <input type="text" id="newGame" placeholder="nazwa nowej gry…" maxlength="80" autocomplete="off">
-      <button type="submit" aria-label="Dodaj grę">+</button>
-    </form>
+    <button class="listbtn h2hopen" id="openNewGame">+ Nowa gra</button>
     <div class="chips" id="ovFilter"></div>
     <input type="text" id="ovSearch" placeholder="szukaj…" autocomplete="off" style="margin-bottom:10px">
     <div class="ovscroll"><ul class="all" id="allList"></ul></div>
@@ -204,6 +200,9 @@
       <div class="gecovrow"><div id="geCover"></div><div class="gecovbtns"><button type="button" class="ghost" id="geCovAdd">📷 Dodaj okładkę</button><button type="button" class="link" id="geCovDel">Usuń okładkę</button></div></div>
       <label class="fl" for="geName">Nazwa gry</label>
       <input type="text" id="geName" maxlength="80" autocomplete="off">
+      <span class="fl">Sposób punktowania</span>
+      <div class="chips" id="geModes" style="margin-bottom:0"></div>
+      <p class="rolenote" id="geModeInfo" style="margin-top:6px"></p>
       <label class="fl" for="geNote">Notatka do gry (opcjonalnie)</label>
       <textarea id="geNote" maxlength="500" rows="3" placeholder="np. zasady domowe, o czym pamiętać przy rozkładaniu"></textarea>
       <span class="fl">Losowanie i rozszerzenia</span>
@@ -276,6 +275,26 @@
 <!-- ================= OKŁADKA ================= -->
 <div class="ov imgov" id="imgOv" hidden role="dialog" aria-modal="true" aria-label="Okładka">
   <figure class="imgbox"><img id="imgBig" alt=""><figcaption id="imgCap"></figcaption></figure>
+</div>
+
+<!-- ================= NOWA GRA ================= -->
+<div class="ov" id="ngmOv" hidden role="dialog" aria-modal="true" aria-label="Nowa gra">
+  <div class="ovin">
+    <div class="ovhead"><h2>Nowa gra</h2><button class="ovclose" data-close="ngmOv" aria-label="Zamknij">✕</button></div>
+    <div class="ovscroll" style="border-top:0">
+      <form id="ngmForm">
+        <label class="fl" for="ngGame">Nazwa gry</label>
+        <input type="text" id="ngGame" maxlength="80" autocomplete="off" placeholder="np. Azul">
+        <div id="ngGroupBox"><label class="fl" for="ngGroup">Grupa</label><select id="ngGroup"></select></div>
+        <span class="fl">Sposób punktowania</span>
+        <div class="chips" id="ngModes" style="margin-bottom:0"></div>
+        <p class="rolenote" id="ngModeInfo" style="margin-top:6px"></p>
+        <p class="rolenote">Sposób punktowania będzie od razu wybrany przy wpisywaniu wyniku tej gry. Można go zmienić w oknie „Edytuj grę” albo przy konkretnym wyniku.</p>
+        <div class="ferr" id="ngErr2"></div>
+        <div class="row2"><button type="button" class="ghost" id="ngmCancel">Anuluj</button><button type="submit" class="ok" id="ngmBtn">Dodaj grę</button></div>
+      </form>
+    </div>
+  </div>
 </div>
 
 <!-- ================= POJEDYNKI ================= -->
@@ -660,10 +679,13 @@
       <p>Przycisk <b>☰ Lista gier · dodaj i edytuj</b> otwiera okno <b>Wszystkie gry</b> z grami ze wszystkich grup. Listę można zawęzić do jednej grupy i przeszukiwać, także po nazwie rozszerzenia.</p>
       <p>Dodawanie gry:</p>
       <ol>
-        <li>W polu <b>nazwa nowej gry</b> wpisz tytuł.</li>
+        <li>Naciśnij <b>+ Nowa gra</b> na górze okna <b>Wszystkie gry</b>.</li>
+        <li>Wpisz nazwę gry (co najmniej 2 znaki). Gra o tej samej nazwie nie może już być w grupie.</li>
         <li>Jeśli należysz do kilku grup, wybierz grupę.</li>
-        <li>Naciśnij <b>+</b>.</li>
+        <li>Wybierz <b>Sposób punktowania</b>: <b>Najwięcej pkt</b>, <b>Najmniej pkt</b>, <b>Miejsca</b> lub <b>Kooperacja</b>. Wybór jest wymagany.</li>
+        <li>Naciśnij <b>Dodaj grę</b>.</li>
       </ol>
+      <p>Sposób punktowania jest od razu wybrany przy wpisywaniu wyniku tej gry. Grom dodanym wcześniej aplikacja ustawiła sposób z ich ostatniego wyniku; gry bez wyników mają domyślnie <b>Najwięcej pkt</b>.</p>
       <p>Przy każdej grze znajdują się przyciski:</p>
       <ul>
         <li><b>ⓘ</b>: informacje o grze (punkt 5.8),</li>
@@ -674,6 +696,7 @@
       <ul>
         <li><b>Okładka</b>: <b>📷 Dodaj okładkę</b> pozwala wybrać zdjęcie z galerii lub zrobić je aparatem. <b>Usuń okładkę</b> usuwa okładkę. Zmiana okładki zapisuje się od razu.</li>
         <li><b>Nazwa gry</b>.</li>
+        <li><b>Sposób punktowania</b>: zmiana dotyczy tylko kolejnych wyników. Zapisane wyniki zachowują swój sposób punktowania.</li>
         <li><b>Notatka do gry</b> (opcjonalnie, do 500 znaków): np. zasady domowe albo to, o czym pamiętać przy rozkładaniu gry. Notatka jest widoczna po wylosowaniu gry, po naciśnięciu <b>Gramy! ✓</b> i w oknie informacji o grze.</li>
         <li><b>Losowanie i rozszerzenia</b>: lista wersji gry. Przy każdej wersji znajduje się przycisk <b>⊘ Wyklucz</b>, który wyklucza ją z losowania; przy wersji wykluczonej w jego miejscu jest <b>↺ Przywróć</b>. Przy rozszerzeniach pod tym przyciskiem znajduje się <b>🗑 Usuń</b>. Przycisk <b>⊘ Wyklucz całą grę z losowania</b> wyklucza wszystkie wersje naraz.</li>
         <li><b>nowe rozszerzenie…</b>: wpisz nazwę i naciśnij <b>+</b>.</li>
@@ -739,20 +762,22 @@
         <li>Wybierz grę i datę rozgrywki.</li>
         <li>Opcjonalnie wpisz <b>Miejsce</b> (aplikacja podpowiada miejsca użyte wcześniej i pamięta ostatnie) oraz <b>Czas gry</b> w minutach. Jeśli wynik wpisujesz po naciśnięciu <b>Gramy! ✓</b>, czas jest wpisany automatycznie i można go poprawić.</li>
         <li>W grze z rozszerzeniami zaznacz, w co grano: wersję podstawową albo jedno lub kilka rozszerzeń.</li>
-        <li>Wybierz sposób wyłaniania zwycięzcy: <b>Najwięcej pkt</b>, <b>Najmniej pkt</b> lub <b>Kooperacja</b>.</li>
+        <li>Wybierz sposób wyłaniania zwycięzcy: <b>Najwięcej pkt</b>, <b>Najmniej pkt</b>, <b>Miejsca</b> lub <b>Kooperacja</b>.</li>
         <li>Dodaj graczy z listy albo wpisz imię nowego gracza.</li>
-        <li>Wpisz punkty. W kooperacji wybierz <b>Wygrana</b> lub <b>Przegrana</b>.</li>
+        <li>Wpisz punkty. W trybie <b>Miejsca</b> wybierz przy każdym graczu zajęte miejsce. W kooperacji wybierz <b>Wygrana</b> lub <b>Przegrana</b>.</li>
         <li>Naciśnij <b>Zapisz wynik</b>.</li>
       </ol>
       <ul>
         <li>Zwycięzca jest wyznaczany na podstawie punktów. Przy remisie wygrywają wszyscy gracze z najlepszym wynikiem.</li>
+        <li>Tryb <b>Miejsca</b> służy do gier bez punktów, w których liczy się kolejność, np. wygrywa ten, kto pierwszy skończy. Domyślnie gracze mają miejsca w kolejności dodania; zmień je na liście przy nazwisku. Wygrywa gracz na 1. miejscu. Kilku graczy z tym samym miejscem oznacza remis.</li>
+        <li>Sposób wygrywania jest wybrany automatycznie według ustawienia gry (punkt 5.7). Przy konkretnym wyniku można go zmienić.</li>
         <li>Na liście graczy najpierw wyświetlane są osoby z kontem (oznaczone ◉), a pod nimi gracze bez konta.</li>
         <li>Po zapisaniu wyniku gra (wybrana wersja) zostaje oznaczona jako rozegrana u każdego uczestnika z kontem, który należy do grupy.</li>
       </ul>
       <h4>7.4. Pojedynki</h4>
       <p>Przycisk <b>⚔ Pojedynki</b> otwiera okno porównujące dwóch graczy. Przycisk jest widoczny, gdy w wynikach występuje co najmniej dwóch graczy. Graczy wybiera się na listach u góry okna; domyślnie są to Ty i osoba, z którą grasz najczęściej.</p>
       <ul>
-        <li><b>Wynik pojedynku</b>: liczba partii, w których każdy z graczy był lepszy. Decydują punkty, a w partiach bez punktów zwycięstwo. Wynik prowadzącego jest wyróżniony.</li>
+        <li><b>Wynik pojedynku</b>: liczba partii, w których każdy z graczy był lepszy. Decydują punkty, w trybie <b>Miejsca</b> zajęte miejsce, a w pozostałych partiach zwycięstwo. Wynik prowadzącego jest wyróżniony.</li>
         <li><b>Pasek</b>: proporcja wygranych pierwszego gracza (kolor motywu), remisów (szary) i wygranych drugiego gracza (bursztynowy). Pod paskiem znajduje się legenda.</li>
         <li><b>Wspólne partie</b> i <b>Remisy</b>.</li>
         <li><b>Aktualna seria</b>: liczba kolejnych wygranych tej samej osoby, od 2 partii.</li>

@@ -20,6 +20,14 @@
   }
   window.toast = toast;   // dla komunikatów z części na Androida
 
+  // kolejność graczy w wyniku: miejsca (tryb „Miejsca”), punkty (najwięcej/najmniej), najpierw zwycięzcy
+  function sortScores(pl){
+    return (pl.scores || []).slice().sort((a, b) => pl.mode === "place"
+      ? ((a.place ?? 99) - (b.place ?? 99))
+      : (scoreWon(pl, b) - scoreWon(pl, a)) || (pl.mode === "min" ? 1 : -1) * ((a.pts ?? -Infinity) - (b.pts ?? -Infinity)));
+  }
+  // wartość pokazywana obok gracza: punkty albo miejsce
+  const scoreVal = (pl, sc) => pl.mode === "place" ? (sc.place ? sc.place + "." : "") : (sc.pts !== undefined ? String(sc.pts) : "");
   function newCode(){ let c = ""; for (let i = 0; i < 6; i++) c += CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return c; }
   function errMsg(e){
     const c = (e && e.code) || "";
@@ -269,7 +277,7 @@
     Object.keys(shelfSubs).forEach(k => { shelfSubs[k](); delete shelfSubs[k]; delete shelfBy[k]; });
     Object.keys(coverSubs).forEach(k => { coverSubs[k](); delete coverSubs[k]; delete coversBy[k]; });
     groupDocs = [];
-    backfilled.clear(); loadedP.clear(); loadedS.clear(); reconciled.clear();
+    backfilled.clear(); loadedP.clear(); loadedS.clear(); reconciled.clear(); modesSet.clear();
     if (regsUnsub) { regsUnsub(); regsUnsub = null; } regs = {};
     if (prefsUnsub) { prefsUnsub(); prefsUnsub = null; }
     groups = [];
@@ -389,6 +397,7 @@
       mergeGroups();
       const g = groupById(gid);
       if (!d.exists && g && isOwner(g) && !d.metadata.fromCache) migrateShelf(g);
+      if (d.exists && !d.metadata.fromCache) migrateModes(gid);
       render();
     }, () => {
       delete shelfSubs[gid];
@@ -422,7 +431,7 @@
     playSubs[gid] = pcol(gid).where("viewers", "array-contains", me.uid).onSnapshot(ps => {
       playsBy[gid] = ps.docs.map(d => Object.assign({}, d.data(), {id: d.id, groupId: gid})).sort((a,b) => b.at - a.at);
       renderDrawStats(); if (!$("gi").hidden) renderGameInfo(); renderAllRes();
-      if (!ps.metadata.fromCache) { loadedP.add(gid); reconcileMine(gid); }
+      if (!ps.metadata.fromCache) { loadedP.add(gid); reconcileMine(gid); migrateModes(gid); }
       renderResults();
     }, () => {
       delete playSubs[gid];
@@ -464,7 +473,22 @@
   }
   // Jednorazowo po starcie: moje "rozegrane" muszą wynikać z wyników, w których jestem.
   // Oznaczenia bez wyniku (np. po starszej edycji wyniku albo z dawnego „Gramy!”) usuwam – gra wraca do losowania.
-  const loadedP = new Set(), loadedS = new Set(), reconciled = new Set();
+  const loadedP = new Set(), loadedS = new Set(), reconciled = new Set(), modesSet = new Set();
+  // gry bez ustawionego punktowania dostają sposób z ostatniego wyniku (raz, przy pierwszym wczytaniu)
+  function migrateModes(gid){
+    const g = groupById(gid);
+    if (modesSet.has(gid) || !g || !canEdit(g) || !g.shelf || !loadedP.has(gid)) return;
+    modesSet.add(gid);
+    const plays = (playsBy[gid] || []).slice().sort((a, b) => b.at - a.at);
+    let changed = false;
+    const games = (g.games || []).map(x => {
+      if (x.mode) return x;
+      const last = plays.find(p => p.gameId === x.id && MODES.some(m => m.id === p.mode));
+      if (!last) return x;
+      changed = true; return Object.assign({}, x, {mode: last.mode});
+    });
+    if (changed) upd(gid, {games});
+  }
   function reconcileMine(gid){
     if (reconciled.has(gid) || !loadedP.has(gid) || !loadedS.has(gid)) return;
     reconciled.add(gid);
@@ -889,12 +913,12 @@
         const nm = sc => sc.uid ? (acc.get(sc.uid) || sc.p) : sc.p;
         if (p.mode === "coop") hp.textContent = (p.coopWin ? "🏆 wygrana: " : "przegrana: ") + (p.scores || []).map(nm).join(", ");
         else {
-          const sc = (p.scores || []).slice().sort((a, b) => (scoreWon(p, b) - scoreWon(p, a)) || (p.mode === "min" ? 1 : -1) * ((a.pts ?? -Infinity) - (b.pts ?? -Infinity)));
+          const sc = sortScores(p);
           const allWin = sc.length > 1 && sc.every(x => scoreWon(p, x));
           sc.forEach((x, i) => {
             if (i) hp.appendChild(document.createTextNode(" · "));
             const w = scoreWon(p, x) && !allWin, el = document.createElement(w ? "b" : "span");
-            el.textContent = (w ? "🏆 " : "") + nm(x) + (x.pts !== undefined ? " " + x.pts : "");
+            el.textContent = (w ? "🏆 " : "") + (p.mode === "place" && x.place ? x.place + ". " : "") + nm(x) + (p.mode !== "place" && x.pts !== undefined ? " " + x.pts : "");
             hp.appendChild(el);
           });
         }
@@ -1038,7 +1062,7 @@
   // Zapisz zapisuje nazwę, rozszerzenia i wykluczenia naraz, Anuluj porzuca. Okładka i usunięcie gry działają od razu.
   let ge = null;
   function openGameEdit(g, game){
-    ge = {gid: g.id, gameId: game.id, orig: game, baseOff: !!game.off, exps: exps(game).map(e => Object.assign({}, e)), removed: []};
+    ge = {gid: g.id, gameId: game.id, orig: game, baseOff: !!game.off, mode: gameMode(game), exps: exps(game).map(e => Object.assign({}, e)), removed: []};
     $("geName").value = game.name; $("geNote").value = game.note || ""; $("geNew").value = ""; $("geErr").textContent = "";
     renderGameEdit(); openOv("ge");
   }
@@ -1056,6 +1080,8 @@
     const box = $("geCover"); box.innerHTML = "";
     const im = coverImg(g.id, game.id, "gecov");
     if (im) box.appendChild(im); else { const e = document.createElement("div"); e.className = "gecov none"; e.textContent = "🎲"; box.appendChild(e); }
+    modeChips($("geModes"), ge.mode, id => { ge.mode = id; renderGameEdit(); });
+    $("geModeInfo").textContent = MODE_INFO[ge.mode] || "";
     const has = !!coverOf(g.id, game.id);
     $("geCovAdd").textContent = has ? "📷 Zmień okładkę" : "📷 Dodaj okładkę";
     $("geCovDel").hidden = !has;
@@ -1125,6 +1151,8 @@
     const note = $("geNote").value.trim().slice(0, 500);
     const ng = flag(Object.assign({}, game, {name: nm}), ge.baseOff);
     if (note) ng.note = note; else delete ng.note;
+    const modeChanged = ge.mode !== game.mode;
+    ng.mode = ge.mode;
     if (newExps.length || exps(game).length) ng.exps = newExps;
     const added = ge.exps.filter(e => e.isNew).map(e => e.name);
     const offNow = [], onNow = [];
@@ -1132,12 +1160,13 @@
     newExps.forEach(e => { const was = exps(game).find(o => o.id === e.id); if (!!(was ? was.off : false) !== !!e.off) (e.off ? offNow : onNow).push(nm + " + " + e.name); });
     const txt = [nm !== game.name ? "Zmiana nazwy gry " + q(game.name) + " na " + q(nm) : "",
       (note || "") !== (game.note || "") ? (note ? "Zmiana notatki do gry " : "Usunięcie notatki do gry ") + q(nm) : "",
+      modeChanged && game.mode ? "Zmiana punktowania gry " + q(nm) + " na: " + (MODES.find(m => m.id === ge.mode) || {}).name : "",
       added.length ? "Dodanie rozszerzeń " + added.map(q).join(", ") + " do gry " + q(nm) : "",
       ge.removed.length ? "Usunięcie rozszerzeń " + ge.removed.map(q).join(", ") + " z gry " + q(nm) : "",
       offNow.length ? "Wykluczenie z losowania: " + offNow.map(q).join(", ") : "",
       onNow.length ? "Przywrócenie do losowania: " + onNow.map(q).join(", ") : ""].filter(Boolean).join("; ");
     ge = null; closeOv("ge");
-    if (!txt) return;
+    if (!txt) { if (modeChanged) saveGame(g, ng, ""); return; }
     if (isAllOff(ng) && ui.drawn === game.id && ui.drawnGid === g.id) ui.drawn = null;
     saveGame(g, ng, txt);
   };
@@ -1190,16 +1219,36 @@
   }
 
   // ---------- zdarzenia: gry i grupy ----------
-  $("addForm").addEventListener("submit", e => {
+  // ----- okno „Nowa gra”: nazwa, grupa i sposób punktowania (wymagany) -----
+  let ngMode = "";
+  function openNewGame(){
+    const eg = groups.filter(canEdit); if (!eg.length) return;
+    const gs = $("ngGroup"); gs.innerHTML = "";
+    eg.forEach(g => { const o = document.createElement("option"); o.value = g.id; o.textContent = g.name; gs.appendChild(o); });
+    const tabG = groups[ui.tab];
+    gs.value = eg.some(g => g.id === ovFilter) ? ovFilter : (tabG && canEdit(tabG) ? tabG.id : eg[0].id);
+    $("ngGroupBox").hidden = eg.length < 2;
+    $("ngGame").value = ""; $("ngErr2").textContent = ""; ngMode = ""; renderNgModes();
+    openOv("ngmOv"); setTimeout(() => $("ngGame").focus(), 50);
+  }
+  function renderNgModes(){
+    modeChips($("ngModes"), ngMode, id => { ngMode = id; $("ngErr2").textContent = ""; renderNgModes(); });
+    $("ngModeInfo").textContent = ngMode ? MODE_INFO[ngMode] : "Wybierz, jak w tej grze wyłania się zwycięzcę.";
+  }
+  $("ngmForm").addEventListener("submit", e => {
     e.preventDefault();
-    const inp = $("newGame"); const name = inp.value.trim().replace(/\s+/g, " ");
-    if (!name) return;
-    const g = groupById($("newGameGroup").value); if (!g || !canEdit(g)) return;
-    if ((g.games || []).some(x => x.name.toLowerCase() === name.toLowerCase())) { toast("Ta gra już jest na liście"); return; }
-    upd(g.id, {games: FV.arrayUnion({id: uid(), name, added: Date.now()})}, "Dodanie gry " + q(name), "game-add");
+    const name = $("ngGame").value.trim().replace(/\s+/g, " ");
+    const g = groupById($("ngGroup").value);
+    if (name.length < 2) { $("ngErr2").textContent = "Wpisz nazwę gry (co najmniej 2 znaki)."; return; }
+    if (!g || !canEdit(g)) { $("ngErr2").textContent = "Wybierz grupę."; return; }
+    if ((g.games || []).some(x => x.name.toLowerCase() === name.toLowerCase())) { $("ngErr2").textContent = "Ta gra jest już w grupie „" + g.name + "”."; return; }
+    if (!ngMode) { $("ngErr2").textContent = "Wybierz sposób punktowania."; return; }
+    upd(g.id, {games: FV.arrayUnion({id: uid(), name: name.slice(0, 80), mode: ngMode, added: Date.now()})}, "Dodanie gry " + q(name), "game-add");
+    closeOv("ngmOv");
     toast("Dodano „" + name + "”" + (groups.filter(canEdit).length > 1 ? " do grupy „" + g.name + "”" : ""));
-    inp.value = ""; inp.focus();
   });
+  $("ngmCancel").onclick = () => closeOv("ngmOv");
+  $("openNewGame").onclick = openNewGame;
   let nameTimer = null;
   $("groupName").addEventListener("input", e => {
     const g = groups[ui.tab]; if (!g || !canEdit(g)) return;
@@ -1249,7 +1298,7 @@
   function closeOv(id){ $(id).hidden = true; if (!document.querySelector(".ov:not([hidden])")) document.body.style.overflow = ""; if (id === "rf") rf = null; }
   document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeOv(b.dataset.close));
   // dotknięcie poza oknem zamyka tylko okna informacyjne – formularze (wynik, kod, kopia, usuwanie konta) zamyka się ✕ lub „wstecz”
-  const FORM_OV = new Set(["rf", "jn", "bkov", "da", "ge", "ngOv"]);
+  const FORM_OV = new Set(["rf", "jn", "bkov", "da", "ge", "ngOv", "ngmOv"]);
   document.querySelectorAll(".ov").forEach(o => o.addEventListener("click", e => { if (e.target === o && !FORM_OV.has(o.id)) closeOv(o.id); }));
   // przycisk "wstecz" Androida: zamyka okno, jeśli jakieś jest otwarte
   window.appBack = function(){
@@ -1350,12 +1399,7 @@
   function renderAll(){
     const eg = groups.filter(canEdit);
     // dodawanie gry: do której grupy (domyślnie filtrowana grupa albo grupa wybrana w zakładce Gry)
-    const gs = $("newGameGroup"), prevSel = gs.value;
-    gs.innerHTML = ""; eg.forEach(g => { const o = document.createElement("option"); o.value = g.id; o.textContent = g.name; gs.appendChild(o); });
-    const tabG = groups[ui.tab];
-    gs.value = eg.some(g => g.id === ovFilter) ? ovFilter : (eg.some(g => g.id === prevSel) ? prevSel : (tabG && canEdit(tabG) ? tabG.id : (eg[0] || {}).id || ""));
-    gs.hidden = eg.length < 2;
-    $("addForm").hidden = !eg.length;
+    $("openNewGame").hidden = !eg.length;
     const fEl = $("ovFilter"); fEl.innerHTML = ""; fEl.hidden = eg.length < 2;
     if (eg.length < 2) ovFilter = "all";
     [{id:"all", name:"Wszystkie"}].concat(eg.map(g => ({id:g.id, name:g.name}))).forEach(o => {
@@ -1381,7 +1425,7 @@
     const played = items.filter(x => isPlayed(x.group, x.game)).length;
     $("ovSum").textContent = items.length ? ("Razem: " + items.length + " · rozegrane: " + played + " · do zagrania: " + (items.length - played)) : "";
   }
-  $("openList").onclick = () => { ovFilter = "all"; $("ovSearch").value = ""; $("newGameGroup").value = ""; renderAll(); openOv("ov"); };
+  $("openList").onclick = () => { ovFilter = "all"; $("ovSearch").value = ""; renderAll(); openOv("ov"); };
   $("ovSearch").addEventListener("input", renderAll);
 
   // ================= GRUPA: członkowie, kod =================
@@ -1674,7 +1718,15 @@
 
   // ================= WYNIKI =================
   // Gracz w wyniku to albo konto w aplikacji ("u:<uid>"), albo wpisane imię ("n:<imię>").
-  const MODES = [{id:"max", name:"Najwięcej pkt"}, {id:"min", name:"Najmniej pkt"}, {id:"coop", name:"Kooperacja"}];
+  const MODES = [{id:"max", name:"Najwięcej pkt"}, {id:"min", name:"Najmniej pkt"}, {id:"place", name:"Miejsca"}, {id:"coop", name:"Kooperacja"}];
+  const MODE_INFO = {max: "Wygrywa gracz z największą liczbą punktów.", min: "Wygrywa gracz z najmniejszą liczbą punktów.",
+    place: "Bez punktów – liczy się kolejność, np. kto pierwszy skończy.", coop: "Wszyscy grają razem przeciw grze – wspólna wygrana albo przegrana."};
+  // sposób punktowania gry: ustawiony przy grze, a jeśli brak – z ostatniego wyniku tej gry
+  function gameMode(game){ return (game && MODES.some(m => m.id === game.mode)) ? game.mode : lastModeFor(game ? game.id : ""); }
+  function modeChips(box, cur, onPick){
+    box.innerHTML = "";
+    MODES.forEach(o => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (cur === o.id ? " on" : ""); b.textContent = o.name; b.onclick = () => onPick(o.id); box.appendChild(b); });
+  }
   let rf = null;
   function accounts(){
     const m = new Map();
@@ -1719,8 +1771,8 @@
     games.forEach(x => { const o = document.createElement("option"); o.value = optVal(x.group.id, x.game.id); o.textContent = x.game.name + (groups.length > 1 ? "  ·  " + x.group.name : ""); sel.appendChild(o); });
     if (edit) {
       rf = { editId: edit.id, orig: edit, gid: edit.groupId, gameId: edit.gameId, mode: edit.mode || "max", coopWin: edit.coopWin !== false,
-             list: [], pts: {}, labels: {}, exps: new Set((edit.exps || []).map(e => e.id)) };
-      (edit.scores || []).forEach(x => { const k = scoreKey(x); rf.list.push(k); rf.labels[k] = x.p; if (x.pts !== undefined) rf.pts[k] = String(x.pts); });
+             list: [], pts: {}, place: {}, labels: {}, exps: new Set((edit.exps || []).map(e => e.id)) };
+      (edit.scores || []).forEach(x => { const k = scoreKey(x); rf.list.push(k); rf.labels[k] = x.p; if (x.pts !== undefined) rf.pts[k] = String(x.pts); if (x.place !== undefined) rf.place[k] = x.place; });
       if (!findGame(edit.gameId, edit.groupId)) { const o = document.createElement("option"); o.value = optVal(edit.groupId, edit.gameId); o.textContent = edit.gameName + " (usunięta z listy)"; sel.insertBefore(o, sel.firstChild); }
       sel.value = optVal(edit.groupId, edit.gameId);
       $("rfDate").value = dateStr(edit.at);
@@ -1728,7 +1780,7 @@
       $("rfTitle").textContent = "Edytuj wynik"; $("rfSave").textContent = "Zapisz zmiany";
     } else {
       const pick = (gameId && findGame(gameId, gid)) || games[0];
-      rf = { gid: pick.group.id, gameId: pick.game.id, mode: lastModeFor(pick.game.id), coopWin: true, list: [], pts: {}, labels: {},
+      rf = { gid: pick.group.id, gameId: pick.game.id, mode: gameMode(pick.game), coopWin: true, list: [], pts: {}, place: {}, labels: {},
              exps: new Set(presetExp && findExp(pick.game, presetExp) ? [presetExp] : []) };
       sel.value = optVal(rf.gid, rf.gameId);
       $("rfDate").value = todayStr();
@@ -1746,11 +1798,14 @@
   function computeWinners(){   // zwraca klucze zwycięzców
     const chosen = rf.list.slice();
     if (rf.mode === "coop") return rf.coopWin ? chosen : [];
+    if (rf.mode === "place") { if (!chosen.length) return null; const best = Math.min(...chosen.map(k => placeOfRf(k))); return chosen.filter(k => placeOfRf(k) === best); }
     const nums = chosen.map(k => ({k, v: parseFloat(String(rf.pts[k] ?? "").replace(",", "."))})).filter(x => !isNaN(x.v));
     if (!nums.length || nums.length < chosen.length) return null;
     const best = rf.mode === "min" ? Math.min(...nums.map(x => x.v)) : Math.max(...nums.map(x => x.v));
     return nums.filter(x => x.v === best).map(x => x.k);
   }
+  // miejsce gracza w formularzu: wybrane albo domyślne (kolejność dodania)
+  const placeOfRf = k => rf.place[k] || (rf.list.indexOf(k) + 1);
   function updatePreview(){
     const chosen = rf.list.slice(); const w = computeWinners(); let t = "";
     if (!chosen.length) t = "";
@@ -1764,16 +1819,25 @@
     $("rfCoop").hidden = rf.mode !== "coop";
     const c = $("rfCoopRes"); c.innerHTML = "";
     [{v:true, n:"Wygrana"}, {v:false, n:"Przegrana"}].forEach(o => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (rf.coopWin === o.v ? " on" : ""); b.textContent = o.n; b.onclick = () => { rf.coopWin = o.v; renderRF(); }; c.appendChild(b); });
-    $("rfPlLabel").textContent = rf.mode === "coop" ? "Kto grał (punkty opcjonalnie)" : "Gracze i punkty";
+    $("rfPlLabel").textContent = rf.mode === "coop" ? "Kto grał (punkty opcjonalnie)" : (rf.mode === "place" ? "Gracze i miejsca" : "Gracze i punkty");
     const box = $("rfPlayers"); box.innerHTML = "";
     if (!rf.list.length) box.innerHTML = '<div class="empty" style="text-align:left;padding:4px 0">Nikt jeszcze nie dodany – wybierz gracza z listy poniżej albo wpisz nowego.</div>';
     rf.list.forEach(k => {
       const row = document.createElement("div"); row.className = "pl on";
-      row.innerHTML = '<span class="tg"></span><input type="number" inputmode="decimal" step="any" placeholder="pkt"><button type="button" class="ib rm" aria-label="Usuń z tej rozgrywki">✕</button>';
+      if (rf.mode === "place") {
+        // miejsce zamiast punktów: lista 1..n (to samo miejsce = remis)
+        row.innerHTML = '<span class="tg"></span><select class="plc"></select><button type="button" class="ib rm" aria-label="Usuń z tej rozgrywki">✕</button>';
+        const sel = row.querySelector("select"); sel.setAttribute("aria-label", "Miejsce: " + labelOf(k));
+        for (let n = 1; n <= rf.list.length; n++) { const o = document.createElement("option"); o.value = n; o.textContent = n + ". miejsce"; sel.appendChild(o); }
+        sel.value = String(Math.min(placeOfRf(k), rf.list.length));
+        sel.onchange = () => { rf.place[k] = Number(sel.value); updatePreview(); };
+      } else {
+        row.innerHTML = '<span class="tg"></span><input type="number" inputmode="decimal" step="any" placeholder="pkt"><button type="button" class="ib rm" aria-label="Usuń z tej rozgrywki">✕</button>';
+        const inp = row.querySelector("input"); inp.value = rf.pts[k] ?? ""; inp.setAttribute("aria-label", "Punkty: " + labelOf(k));
+        inp.oninput = () => { rf.pts[k] = inp.value; updatePreview(); };
+      }
       row.querySelector(".tg").textContent = labelOf(k) + (k.startsWith("u:") ? " ◉" : "");
-      const inp = row.querySelector("input"); inp.value = rf.pts[k] ?? ""; inp.setAttribute("aria-label", "Punkty: " + labelOf(k));
-      inp.oninput = () => { rf.pts[k] = inp.value; updatePreview(); };
-      row.querySelector(".rm").onclick = () => { rf.list = rf.list.filter(x => x !== k); delete rf.pts[k]; renderRF(); };
+      row.querySelector(".rm").onclick = () => { rf.list = rf.list.filter(x => x !== k); delete rf.pts[k]; delete rf.place[k]; renderRF(); };
       box.appendChild(row);
     });
     // lista wyboru: najpierw konta w aplikacji, potem wpisani gracze
@@ -1801,14 +1865,14 @@
   $("rfGame").onchange = () => {
     const [gid, gameId] = $("rfGame").value.split("|");
     rf.gid = gid; rf.gameId = gameId; rf.exps = new Set();
-    if (!rf.editId) rf.mode = lastModeFor(gameId);
+    if (!rf.editId) { const fg = findGame(gameId, gid); rf.mode = gameMode(fg && fg.game); }
     renderRfExps(); renderRF();
   };
   function addToGame(key){
     if (!rf.list.includes(key)) rf.list.push(key);
     renderRF();
     const rows = $("rfPlayers").querySelectorAll(".pl"); const r = rows[rf.list.indexOf(key)];
-    if (r && rf.mode !== "coop") r.querySelector("input").focus();
+    if (r && rf.mode !== "coop" && rf.mode !== "place") r.querySelector("input").focus();
   }
   $("rfPick").onchange = () => { const v = $("rfPick").value; if (v) addToGame(v); };
   $("rfAddPl").addEventListener("submit", e => {
@@ -1839,7 +1903,7 @@
     const chosen = rf.list.slice();
     if (!chosen.length) { $("rfErr").textContent = "Dodaj graczy, którzy grali."; return; }
     const win = computeWinners();
-    if (rf.mode !== "coop" && !win) { $("rfErr").textContent = "Wpisz punkty każdego gracza."; return; }
+    if (rf.mode !== "coop" && !win) { $("rfErr").textContent = rf.mode === "place" ? "Ustaw miejsca graczy." : "Wpisz punkty każdego gracza."; return; }
     const f = findGame(rf.gameId, rf.gid);
     const keepOld = !f && rf.editId && rf.gameId === rf.orig.gameId && rf.gid === rf.orig.groupId;
     if (!f && !keepOld) { $("rfErr").textContent = "Wybierz grę."; return; }
@@ -1851,8 +1915,8 @@
     const scores = chosen.map(k => {
       const sc = {p: labelOf(k), win: winSet.has(k)};
       if (k.startsWith("u:")) sc.uid = k.slice(2);
-      const v = parseFloat(String(rf.pts[k] ?? "").replace(",", "."));
-      if (!isNaN(v)) sc.pts = v;
+      if (rf.mode === "place") sc.place = Math.min(placeOfRf(k), chosen.length);
+      else { const v = parseFloat(String(rf.pts[k] ?? "").replace(",", ".")); if (!isNaN(v)) sc.pts = v; }
       return sc;
     });
     const gid = rf.gid;
@@ -1904,7 +1968,7 @@
         const playedMap = {}; vs.forEach(e => playedMap[vkey(f.game, e)] = at);
         stateSet(b, gid, u, {played: playedMap, history: FV.arrayUnion(...vs.map(e => histEntry(f.game, at, e)))});
       }));
-      const summary = q(playLabel(play)) + " – " + scores.map(x => (x.win ? "🏆 " : "") + x.p + (x.pts !== undefined ? " " + x.pts : "")).join(", ")
+      const summary = q(playLabel(play)) + " – " + sortScores(play).map(x => (x.win ? "🏆 " : "") + x.p + (x.place ? " (" + x.place + ". miejsce)" : (x.pts !== undefined ? " " + x.pts : ""))).join(", ")
         + (play.mode === "coop" ? (play.coopWin ? " (kooperacja – wygrana)" : " (kooperacja – przegrana)") : "");
       log(gid, "result", (editId ? "Zmiana wyniku: " : "Dodanie wyniku: ") + summary, play.viewers);
       };
@@ -1969,12 +2033,13 @@
   }
   // gracze wyniku: każdy w osobnej linii, z pucharem za miejsce i punktami (wyniki, wszystkie wyniki, aktualności)
   function fillPlayers(rs, pl, acc){
-    const sorted = (pl.scores || []).slice().sort((a,b) => (pl.mode === "min" ? 1 : -1) * ((a.pts ?? -Infinity) - (b.pts ?? -Infinity)));
+    const sorted = sortScores(pl);
     // miejsca w partii: zwycięzcy 1., dalej według punktów (ten sam wynik = to samo miejsce); w kooperacji tylko zwycięzcy
     const hasPts = pl.mode !== "coop" && sorted.every(sc => sc.pts !== undefined);
     let place = 0, prev;
     sorted.forEach((sc, i) => {
-      if (scoreWon(pl, sc)) sc._pl = 1;
+      if (pl.mode === "place") sc._pl = sc.place || 0;
+      else if (scoreWon(pl, sc)) sc._pl = 1;
       else if (hasPts) { place = (i && sc.pts === prev) ? place : i + 1; sc._pl = Math.max(2, place); }
       else sc._pl = 0;
       if (hasPts) { prev = sc.pts; if (sc._pl === 1) place = 1; }
@@ -1986,7 +2051,7 @@
       row.innerHTML = '<span class="rpw"></span><span class="rpn"></span><span class="rpp"></span>';
       if (medal) row.querySelector(".rpw").innerHTML = '<svg class="cup ' + medal + '" viewBox="0 0 24 24" aria-label="' + sc._pl + '. miejsce"><path d="M7 3h10v2h3v3a4 4 0 0 1-4.1 4A5 5 0 0 1 13 14.8V18h3v3H8v-3h3v-3.2A5 5 0 0 1 8.1 12 4 4 0 0 1 4 8V5h3zm-1 4v1a2 2 0 0 0 1.4 1.9A5 5 0 0 1 7 8V7zm11 0v1c0 .6-.1 1.3-.4 1.9A2 2 0 0 0 18 8V7z"/></svg>';
       row.querySelector(".rpn").textContent = sc.uid ? (acc.get(sc.uid) || sc.p) : sc.p;
-      row.querySelector(".rpp").textContent = sc.pts !== undefined ? sc.pts : "";
+      row.querySelector(".rpp").textContent = scoreVal(pl, sc);
       delete sc._pl;
       rs.appendChild(row);
     });
@@ -2106,7 +2171,8 @@
     const res = common.map(p => {
       const sa = p.scores.find(sc => scoreKey(sc) === A), sb = p.scores.find(sc => scoreKey(sc) === B);
       let d = 0;
-      if (p.mode !== "coop" && sa.pts !== undefined && sb.pts !== undefined) d = (p.mode === "min" ? -1 : 1) * Math.sign(sa.pts - sb.pts);
+      if (p.mode === "place" && sa.place && sb.place) d = Math.sign(sb.place - sa.place);
+      else if (p.mode !== "coop" && sa.pts !== undefined && sb.pts !== undefined) d = (p.mode === "min" ? -1 : 1) * Math.sign(sa.pts - sb.pts);
       else d = (scoreWon(p, sa) ? 1 : 0) - (scoreWon(p, sb) ? 1 : 0);
       return {p, d};
     });
@@ -2357,10 +2423,12 @@
     const cm = rest.match(/\s*\((kooperacja – (?:wygrana|przegrana))\)$/); if (cm) { coop = cm[1]; rest = rest.slice(0, cm.index); }
     const scores = rest.split(", ").filter(Boolean).map(t => {
       const win = t.startsWith("🏆 "); t = t.replace(/^🏆 /, "");
+      const plm = t.match(/^(.*?)\s+\((\d+)\. miejsce\)$/);
+      if (plm) return {p: plm[1], place: Number(plm[2]), win};
       const pm = t.match(/^(.*?)\s+(-?\d+(?:[.,]\d+)?)$/);
       return pm ? {p: pm[1], pts: parseFloat(pm[2].replace(",", ".")), win} : {p: t, win};
     });
-    fillPlayers(rs, {scores, mode: coop ? "coop" : (scores.every(x => x.pts !== undefined) && scores.some(x => x.win) && scores.find(x => x.win).pts < Math.max(...scores.map(x => x.pts)) ? "min" : "max"), coopWin: coop.endsWith("wygrana"), winners: scores.filter(x => x.win).map(x => x.p)}, acc);
+    fillPlayers(rs, {scores, mode: coop ? "coop" : scores.some(x => x.place) ? "place" : (scores.every(x => x.pts !== undefined) && scores.some(x => x.win) && scores.find(x => x.win).pts < Math.max(...scores.map(x => x.pts)) ? "min" : "max"), coopWin: coop.endsWith("wygrana"), winners: scores.filter(x => x.win).map(x => x.p)}, acc);
     lt.appendChild(box);
     return true;
   }
@@ -2535,8 +2603,8 @@
       for (let i = 0; i < plays.length; i += 400) {
         const b = db.batch();
         plays.slice(i, i + 400).forEach(p => {
-          const doc = { gameId: String(p.gameId || ""), gameName: String(p.gameName), exps: (Array.isArray(p.exps) ? p.exps : []).map(e => ({id: String(e.id), name: String(e.name)})), at: Number(p.at) || Date.now(), mode: ["max","min","coop"].includes(p.mode) ? p.mode : "max",
-                        scores: (p.scores || []).map(s => { const o = {p: String(s.p)}; if (s.pts !== undefined) o.pts = Number(s.pts); if (s.uid) o.uid = String(s.uid); if (s.win !== undefined) o.win = !!s.win; return o; }),
+          const doc = { gameId: String(p.gameId || ""), gameName: String(p.gameName), exps: (Array.isArray(p.exps) ? p.exps : []).map(e => ({id: String(e.id), name: String(e.name)})), at: Number(p.at) || Date.now(), mode: ["max","min","coop","place"].includes(p.mode) ? p.mode : "max",
+                        scores: (p.scores || []).map(s => { const o = {p: String(s.p)}; if (s.pts !== undefined) o.pts = Number(s.pts); if (s.place !== undefined) o.place = Number(s.place); if (s.uid) o.uid = String(s.uid); if (s.win !== undefined) o.win = !!s.win; return o; }),
                         winners: (p.winners || []).map(String), createdBy: me.uid, createdByName: me.name };
           doc.viewers = [...new Set(doc.scores.filter(x => x.uid).map(x => x.uid).concat(me.uid))];
           if (p.mode === "coop") doc.coopWin = p.coopWin !== false;
@@ -2619,16 +2687,18 @@
   }
   async function shareResult(pl){
     const acc = accounts();
-    const sorted = (pl.scores || []).slice().sort((a, b) => (scoreWon(pl, b) - scoreWon(pl, a)) || (pl.mode === "min" ? 1 : -1) * ((a.pts ?? -Infinity) - (b.pts ?? -Infinity)));
+    const sorted = sortScores(pl);
     const hasPts = pl.mode !== "coop" && sorted.every(x => x.pts !== undefined);
     let place = 0, prev;
     const rows = sorted.map((x, i) => {
       let pp;
-      if (scoreWon(pl, x)) pp = 1;
+      if (pl.mode === "place") pp = x.place || 0;
+      else if (scoreWon(pl, x)) pp = 1;
       else if (hasPts) { place = (i && x.pts === prev) ? place : i + 1; pp = Math.max(2, place); }
       else pp = 0;
       if (hasPts) prev = x.pts;
-      return {name: x.uid ? (acc.get(x.uid) || x.p) : x.p, pts: x.pts, place: pp, win: scoreWon(pl, x)};
+      const v = scoreVal(pl, x);
+      return {name: x.uid ? (acc.get(x.uid) || x.p) : x.p, pts: v === "" ? undefined : v, place: pp, win: scoreWon(pl, x)};
     });
     const sub = fmt(pl.at) + (pl.place ? " · " + pl.place : "") + (pl.duration ? " · " + fmtDur(pl.duration) : "") + ((pl.exps || []).length ? " · + " + pl.exps.map(e => e.name).join(", ") : "") + (pl.mode === "coop" ? (pl.coopWin ? " · kooperacja – wygrana" : " · kooperacja – przegrana") : "");
     const LH = 52;   // wysokość linii nazwiska

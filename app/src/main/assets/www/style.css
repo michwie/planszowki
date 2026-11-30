@@ -648,3 +648,4 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .tbtns button{padding:9px 12px;border-radius:4px;font-size:12px;white-space:nowrap;flex:none}
 .tbtns .link{padding:9px 2px;font-size:11px;letter-spacing:.5px}
 .tbtns span{min-width:0}
+.pl select.plc{width:130px;flex:none;padding:8px 8px}
