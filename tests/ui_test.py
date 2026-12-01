@@ -595,6 +595,23 @@ def punktowanie_istniejacych_gier_z_ostatniego_wyniku(c):
     return pg
 
 @test
+def nowe_motywy(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=more]"); pg.click("#openTheme"); pg.wait_for_timeout(300)
+    t = pg.inner_text("#themeList")
+    assert "Stół" in t and "Wieczór planszówek" in t, t
+    pg.click("#themeList .theme-opt:has-text('Stół')"); pg.wait_for_timeout(300)
+    assert pg.evaluate("document.documentElement.dataset.theme") == "table"
+    bg = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    assert bg == "rgb(244, 239, 230)", bg
+    pg.click("#themeList .theme-opt:has-text('Wieczór')"); pg.wait_for_timeout(300)
+    assert pg.evaluate("document.documentElement.dataset.theme") == "evening"
+    for v in ("draw", "games", "results", "news", "more"):
+        pg.click("[data-close=th]") if visible(pg, "#th") else None
+        pg.click(f"#tabbar .tb[data-view={v}]"); pg.wait_for_timeout(200)
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):

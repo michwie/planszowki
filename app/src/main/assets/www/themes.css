@@ -190,3 +190,59 @@
 :root[data-theme="goose"] .res .rp.m-gold{color:#a87400}
 :root[data-theme="goose"] .res .rp.m-silver{color:#5f6b78}
 :root[data-theme="goose"] .res .rp.m-bronze{color:#9a5418}
+
+/* ===== PROPOZYCJA A: „Stół” – jasny, ciepły papier, zielone sukno, pomarańczowy pionek ===== */
+:root[data-theme="table"]{
+  --bg:#f4efe6; --card:#ffffff; --ink:#26221d; --muted:#6b6257; --line:#e6ded1;
+  --glow:#1d7a57; --glow-rgb:29,122,87; --gs:0; --accent:#1d7a57; --accent-ink:#ffffff; --green-soft:rgba(29,122,87,.10);
+  --amber:#c25a12; --red:#c22f2f;
+  --font-head:"Nunito",system-ui,sans-serif; --font-body:"Nunito",system-ui,sans-serif; --body-size:16px;
+  --stage-bg:#f8f4ec; --input-bg:#ffffff; --toast-bg:#26221d; --ov-bg:rgba(244,239,230,.97);
+  --placeholder:#a39a8e; --scheme:light; --fx-opacity:0; --scan:none;
+  --sub-prefix:""; --sub-cursor:""; --h2-prefix:""; --head-case:none;
+  --radius:18px;
+}
+:root[data-theme="table"] .card{border:1px solid var(--line);box-shadow:0 1px 2px rgba(38,34,29,.04),0 6px 20px rgba(38,34,29,.06)}
+:root[data-theme="table"] .card::before,:root[data-theme="table"] .card::after{display:none}
+:root[data-theme="table"] h1{letter-spacing:0;text-transform:none;font-size:26px;color:var(--ink)}
+:root[data-theme="table"] h2{letter-spacing:.3px;text-transform:none;font-size:15px;font-weight:800;color:var(--ink)}
+:root[data-theme="table"] .big,:root[data-theme="table"] .ok,:root[data-theme="table"] .add button{border-radius:14px;box-shadow:0 4px 12px rgba(29,122,87,.25);letter-spacing:.3px;text-transform:none;font-weight:800}
+:root[data-theme="table"] .ghost,:root[data-theme="table"] .listbtn{border-radius:14px;letter-spacing:.3px;text-transform:none;background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+:root[data-theme="table"] .chip{border-radius:999px;text-transform:none;letter-spacing:0}
+:root[data-theme="table"] input,:root[data-theme="table"] select,:root[data-theme="table"] textarea{border-radius:12px}
+:root[data-theme="table"] .stage{border:1.5px dashed #d9cfbf;border-radius:16px}
+:root[data-theme="table"] .stage .name{color:var(--ink);text-shadow:none}
+:root[data-theme="table"] #tabbar{background:rgba(255,255,255,.92);border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+:root[data-theme="table"] .tb.on{color:var(--glow)}
+:root[data-theme="table"] .fl,:root[data-theme="table"] .tl,:root[data-theme="table"] th{text-transform:none;letter-spacing:.2px}
+
+/* ===== PROPOZYCJA B: „Wieczór planszówek” – ciemny grafit, koralowy pionek, miętowe akcenty ===== */
+:root[data-theme="evening"]{
+  --bg:#15171d; --card:#1e2129; --ink:#eef0f4; --muted:#9aa1ae; --line:#2c303b;
+  --glow:#ff8a5c; --glow-rgb:255,138,92; --gs:0; --accent:#ff8a5c; --accent-ink:#1b0d06; --green-soft:rgba(255,138,92,.12);
+  --amber:#6fd6b3; --red:#ff6b6b;
+  --font-head:"Nunito",system-ui,sans-serif; --font-body:"Nunito",system-ui,sans-serif; --body-size:16px;
+  --stage-bg:#181b22; --input-bg:#171a21; --toast-bg:#2c303b; --ov-bg:rgba(21,23,29,.97);
+  --placeholder:#6b7280; --scheme:dark; --fx-opacity:0; --scan:none;
+  --sub-prefix:""; --sub-cursor:""; --h2-prefix:""; --head-case:none;
+  --radius:18px;
+}
+:root[data-theme="evening"] .card{border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+:root[data-theme="evening"] .card::before,:root[data-theme="evening"] .card::after{display:none}
+:root[data-theme="evening"] h1{letter-spacing:0;text-transform:none;font-size:26px;color:var(--ink)}
+:root[data-theme="evening"] h2{letter-spacing:.3px;text-transform:none;font-size:15px;font-weight:800;color:var(--ink)}
+:root[data-theme="evening"] .big,:root[data-theme="evening"] .ok,:root[data-theme="evening"] .add button{border-radius:14px;box-shadow:0 6px 18px rgba(255,138,92,.25);letter-spacing:.3px;text-transform:none;font-weight:800}
+:root[data-theme="evening"] .ghost,:root[data-theme="evening"] .listbtn{border-radius:14px;letter-spacing:.3px;text-transform:none;background:#252934;color:var(--ink);border:1px solid var(--line)}
+:root[data-theme="evening"] .chip{border-radius:999px;text-transform:none;letter-spacing:0}
+:root[data-theme="evening"] input,:root[data-theme="evening"] select,:root[data-theme="evening"] textarea{border-radius:12px}
+:root[data-theme="evening"] .stage{border:1.5px dashed #3a3f4c;border-radius:16px}
+:root[data-theme="evening"] .stage .name{color:var(--ink);text-shadow:none}
+:root[data-theme="evening"] #tabbar{background:rgba(30,33,41,.94);border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+:root[data-theme="evening"] .fl,:root[data-theme="evening"] .tl,:root[data-theme="evening"] th{text-transform:none;letter-spacing:.2px}
+:root[data-theme="table"] .res .rp.m-gold,:root[data-theme="table"] .rank tr.p1 td{color:#9a6a00;text-shadow:none}
+:root[data-theme="table"] .res .rp.m-silver,:root[data-theme="table"] .rank tr.p2 td{color:#5b6571;text-shadow:none}
+:root[data-theme="table"] .res .rp.m-bronze,:root[data-theme="table"] .rank tr.p3 td{color:#94501a;text-shadow:none}
+:root[data-theme="table"] .cup.gold{fill:#d9a400}
+:root[data-theme="table"] .cup.silver{fill:#8f9aa6}
+:root[data-theme="table"] .crown.gold{fill:#d9a400}
+:root[data-theme="table"] .crown.silver{fill:#8f9aa6}

@@ -3034,7 +3034,9 @@
     {id:"wizard", name:"Szkoła Magii", desc:"Pergamin, złoto i bordo, unoszące się iskry.", bg:"#24160f", fg:"#e8b84f", font:"Cinzel", light:false},
     {id:"goose", name:"Gęś Wyścigowa", desc:"Jasny, wesoły motyw z wyścigową szachownicą i piórkami.", bg:"#fbf5e8", fg:"#b94e05", font:"Nunito", light:true},
     {id:"galaxy", name:"Galaktyka", desc:"Czarny kosmos, gwiazdy i żółte napisy.", bg:"#000004", fg:"#ffd84a", font:"Exo 2", light:false},
-    {id:"neon", name:"Neon", desc:"Niebieski neon z różowymi akcentami.", bg:"#030616", fg:"#18e3ff", font:"Audiowide", light:false}
+    {id:"neon", name:"Neon", desc:"Niebieski neon z różowymi akcentami.", bg:"#030616", fg:"#18e3ff", font:"Audiowide", light:false},
+    {id:"table", name:"Stół", desc:"Jasny i czytelny: ciepły papier, zielone sukno, pomarańczowy pionek.", bg:"#f4efe6", fg:"#1d7a57", font:"Nunito", light:true},
+    {id:"evening", name:"Wieczór planszówek", desc:"Ciemny i spokojny: grafit, koralowy pionek, miętowe akcenty.", bg:"#15171d", fg:"#ff8a5c", font:"Nunito", light:false}
   ];
   let theme = lsGet("pl-theme", "matrix");
   if (!THEMES.some(t => t.id === theme)) theme = "matrix";
