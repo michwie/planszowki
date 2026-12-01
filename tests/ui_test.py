@@ -639,7 +639,7 @@ def wynik_w_trybie_zwyciezca(c):
 def usuniety_motyw_neon(c):
     pg = c.open(seed())
     pg.evaluate("localStorage.setItem('pl-theme', JSON.stringify('neon'))"); pg.reload(); pg.wait_for_timeout(1500)
-    assert pg.evaluate("document.documentElement.dataset.theme || 'matrix'") == "matrix", "Neon powinien zostać zastąpiony Matrixem"
+    assert pg.evaluate("document.documentElement.dataset.theme || 'matrix'") == "evening", "Neon powinien zostać zastąpiony motywem domyślnym"
     pg.click("#tabbar .tb[data-view=more]"); pg.click("#openTheme"); pg.wait_for_timeout(300)
     assert "Neon" not in pg.inner_text("#themeList")
     return pg
@@ -673,6 +673,17 @@ def ranking_wedlug_procentu(c):
     assert visible(pg, "#rankNote")
     pg.reload(); pg.wait_for_timeout(1500); pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
     assert first().startswith("Kasia"), "wybór sortowania nie został zapamiętany"
+    return pg
+
+@test
+def motywy_alfabetycznie_i_domyslny(c):
+    pg = c.open(seed())
+    pg.evaluate("localStorage.removeItem('pl-theme')"); pg.reload(); pg.wait_for_timeout(1500)
+    assert pg.evaluate("document.documentElement.dataset.theme") == "evening", "domyślny motyw powinien być Wieczór planszówek"
+    pg.click("#tabbar .tb[data-view=more]"); pg.click("#openTheme"); pg.wait_for_timeout(300)
+    names = [e.inner_text() for e in pg.query_selector_all("#themeList .tn")]
+    names = [n.replace("✓", "").strip() for n in names]
+    assert names == ["Galaktyka", "Gęś Wyścigowa", "Matrix", "Stół", "Szkoła Magii", "Wieczór planszówek"], names
     return pg
 
 @test

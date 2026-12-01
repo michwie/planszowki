@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#020503">
+<meta name="theme-color" content="#15171d">
 <title>Planszomat</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themes.css">
 <script>
   // motyw ustawiamy od razu, żeby nie mignął domyślny
-  try { var t = JSON.parse(localStorage.getItem("pl-theme")); if (t && t !== "matrix") document.documentElement.dataset.theme = t; } catch(e){}
+  try { var t = JSON.parse(localStorage.getItem("pl-theme")) || "evening"; if (["matrix","wizard","goose","galaxy","table","evening"].indexOf(t) < 0) t = "evening"; if (t !== "matrix") document.documentElement.dataset.theme = t; } catch(e){ document.documentElement.dataset.theme = "evening"; }
 </script>
 </head>
 <body>
@@ -827,10 +827,11 @@
       <h4>8.3. Motyw</h4>
       <ol>
         <li>Naciśnij <b>Motyw</b>.</li>
-        <li>Wybierz motyw: <b>Matrix</b>, <b>Szkoła Magii</b>, <b>Gęś Wyścigowa</b>, <b>Galaktyka</b>, <b>Stół</b> lub <b>Wieczór planszówek</b>.</li>
+        <li>Wybierz motyw: <b>Galaktyka</b>, <b>Gęś Wyścigowa</b>, <b>Matrix</b>, <b>Stół</b>, <b>Szkoła Magii</b> lub <b>Wieczór planszówek</b>. Motywy są ułożone alfabetycznie.</li>
       </ol>
       <ul>
-        <li>Pierwsze cztery motywy mają własną animację tła i animację wyświetlania wylosowanego tytułu.</li>
+        <li>Domyślny motyw to <b>Wieczór planszówek</b>.</li>
+        <li>Galaktyka, Gęś Wyścigowa, Matrix i Szkoła Magii mają własną animację tła i animację wyświetlania wylosowanego tytułu.</li>
         <li><b>Stół</b> (jasny) i <b>Wieczór planszówek</b> (ciemny) to spokojne motywy bez animowanego tła, nastawione na czytelność.</li>
         <li>Przełącznik <b>Animowane tło</b> wyłącza tło i animacje.</li>
         <li>Motyw i ustawienie animacji są zapisywane na koncie i włączają się automatycznie na innym urządzeniu po zalogowaniu.</li>

@@ -3066,8 +3066,10 @@
     {id:"table", name:"Stół", desc:"Jasny i czytelny: ciepły papier, zielone sukno, pomarańczowy pionek.", bg:"#f4efe6", fg:"#1d7a57", font:"Nunito", light:true},
     {id:"evening", name:"Wieczór planszówek", desc:"Ciemny i spokojny: grafit, koralowy pionek, miętowe akcenty.", bg:"#15171d", fg:"#ff8a5c", font:"Nunito", light:false}
   ];
-  let theme = lsGet("pl-theme", "matrix");
-  if (!THEMES.some(t => t.id === theme)) theme = "matrix";
+  // domyślny motyw: Wieczór planszówek (także zamiast motywów, których już nie ma)
+  const DEFAULT_THEME = "evening";
+  let theme = lsGet("pl-theme", DEFAULT_THEME);
+  if (!THEMES.some(t => t.id === theme)) theme = DEFAULT_THEME;
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   let fxOn = lsGet("pl-fx", !reduceMotion);
   function applyTheme(id){
@@ -3081,7 +3083,7 @@
   }
   function renderThemes(){
     const box = $("themeList"); box.innerHTML = "";
-    THEMES.forEach(t => {
+    THEMES.slice().sort((a, b) => cmp(a.name, b.name)).forEach(t => {
       const b = document.createElement("button");
       b.className = "theme-opt" + (theme === t.id ? " on" : "");
       b.innerHTML = '<span class="sw"></span><span><span class="tn"></span><span class="td"></span></span>';
