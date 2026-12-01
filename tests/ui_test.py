@@ -636,6 +636,15 @@ def wynik_w_trybie_zwyciezca(c):
     return pg
 
 @test
+def usuniety_motyw_neon(c):
+    pg = c.open(seed())
+    pg.evaluate("localStorage.setItem('pl-theme', JSON.stringify('neon'))"); pg.reload(); pg.wait_for_timeout(1500)
+    assert pg.evaluate("document.documentElement.dataset.theme || 'matrix'") == "matrix", "Neon powinien zostać zastąpiony Matrixem"
+    pg.click("#tabbar .tb[data-view=more]"); pg.click("#openTheme"); pg.wait_for_timeout(300)
+    assert "Neon" not in pg.inner_text("#themeList")
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):

@@ -691,7 +691,7 @@
     const chars = [...target];
     const n = chars.filter(c => c !== " ").length || 1;
     const step = Math.min(70, 1000 / n);
-    const dur = {wizard: 700, goose: 520, galaxy: 600, neon: 900}[theme] || 600;
+    const dur = {wizard: 700, goose: 520, galaxy: 600}[theme] || 600;
     nameEl.className = "name rv rv-" + theme;
     nameEl.textContent = "";
     let k = 0, maxDelay = 0, word = null;
@@ -699,7 +699,7 @@
       if (c === " ") { nameEl.appendChild(document.createTextNode(" ")); word = null; return; }
       if (!word) { word = document.createElement("span"); word.className = "w"; nameEl.appendChild(word); }
       const sp = document.createElement("span"); sp.className = "ch"; sp.textContent = c;
-      const delay = theme === "neon" ? Math.random() * 900 : k * step;   // neon zapala się losowo, jak świetlówka
+      const delay = k * step;
       sp.style.animationDelay = Math.round(delay) + "ms"; sp.style.animationDuration = dur + "ms";
       maxDelay = Math.max(maxDelay, delay); k++;
       word.appendChild(sp);
@@ -3043,7 +3043,6 @@
     {id:"wizard", name:"Szkoła Magii", desc:"Pergamin, złoto i bordo, unoszące się iskry.", bg:"#24160f", fg:"#e8b84f", font:"Cinzel", light:false},
     {id:"goose", name:"Gęś Wyścigowa", desc:"Jasny, wesoły motyw z wyścigową szachownicą i piórkami.", bg:"#fbf5e8", fg:"#b94e05", font:"Nunito", light:true},
     {id:"galaxy", name:"Galaktyka", desc:"Czarny kosmos, gwiazdy i żółte napisy.", bg:"#000004", fg:"#ffd84a", font:"Exo 2", light:false},
-    {id:"neon", name:"Neon", desc:"Niebieski neon z różowymi akcentami.", bg:"#030616", fg:"#18e3ff", font:"Audiowide", light:false},
     {id:"table", name:"Stół", desc:"Jasny i czytelny: ciepły papier, zielone sukno, pomarańczowy pionek.", bg:"#f4efe6", fg:"#1d7a57", font:"Nunito", light:true},
     {id:"evening", name:"Wieczór planszówek", desc:"Ciemny i spokojny: grafit, koralowy pionek, miętowe akcenty.", bg:"#15171d", fg:"#ff8a5c", font:"Nunito", light:false}
   ];
@@ -3112,14 +3111,13 @@
       if (theme === "galaxy") for (let i = 0; i < 160; i++) parts.push({x: rnd(-1, 1), y: rnd(-1, 1), z: rnd(.05, 1)});
     }
     function frame(){
-      if (theme === "matrix" || theme === "neon") {
+      if (theme === "matrix") {
         const fs = 16;
-        ctx.fillStyle = theme === "neon" ? "rgba(3,6,22,0.12)" : "rgba(2,5,3,0.09)"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "rgba(2,5,3,0.09)"; ctx.fillRect(0, 0, W, H);
         ctx.font = fs + "px monospace";
         for (let i = 0; i < drops.length; i++) {
-          if (theme === "neon" && i % 2) continue;   // neon: rzadszy deszcz
           const y = drops[i] * fs;
-          ctx.fillStyle = theme === "neon" ? (Math.random() < .12 ? "#ff5fd9" : "#18b8ff") : (Math.random() < .04 ? "#d6ffe3" : "#00c853");
+          ctx.fillStyle = Math.random() < .04 ? "#d6ffe3" : "#00c853";
           ctx.fillText(KANA[Math.floor(Math.random() * KANA.length)], i * fs, y);
           if (y > H && Math.random() > .975) drops[i] = 0;
           drops[i] += 1;
@@ -3272,7 +3270,7 @@
     }
     addEventListener("resize", () => { init(); if (!fxOn || reduceMotion) staticFrame(); });
     (function loop(t){
-      if (fxOn && !reduceMotion && !document.hidden && t - last > (theme === "matrix" || theme === "neon" ? 60 : 33)) { frame(); last = t; }
+      if (fxOn && !reduceMotion && !document.hidden && t - last > (theme === "matrix" ? 60 : 33)) { frame(); last = t; }
       eventsTick(t);
       requestAnimationFrame(loop);
     })(0);

@@ -67,19 +67,6 @@
 :root[data-theme="galaxy"] h1{letter-spacing:4px}
 :root[data-theme="galaxy"] .card::before,:root[data-theme="galaxy"] .card::after{border-color:#74d3ff;opacity:.7}
 
-/* 5) Neon – niebieski neon z różowymi akcentami */
-:root[data-theme="neon"]{
-  --bg:#030616; --card:rgba(7,12,36,.88); --ink:#d9f5ff; --muted:#7f9cc6; --line:#1d2c5e;
-  --glow:#18e3ff; --glow-rgb:24,227,255; --gs:1; --accent:#18e3ff; --accent-ink:#00141a; --green-soft:rgba(24,227,255,.10);
-  --amber:#ff5fd9; --red:#ff5a7a;
-  --font-head:"Audiowide","Orbitron",sans-serif; --font-body:"Exo 2",system-ui,sans-serif; --body-size:16px;
-  --stage-bg:rgba(0,2,14,.6); --input-bg:#050a20; --toast-bg:#050a20; --ov-bg:rgba(3,6,22,.96);
-  --placeholder:#4f6898; --scheme:dark; --fx-opacity:.55;
-  --scan:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 4px);
-  --sub-prefix:"› "; --sub-cursor:"_"; --h2-prefix:"› ";
-}
-:root[data-theme="neon"] .card::before,:root[data-theme="neon"] .card::after{border-color:#ff5fd9}
-
 /* ---- wybór motywu ---- */
 .themes{display:grid;gap:12px;padding:6px 0}
 .theme-opt{display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--ink)}
@@ -102,9 +89,6 @@
 :root[data-theme="goose"] .tabbar .tb.on .ti svg{filter:none;transform:scale(1.12) rotate(-6deg)}
 :root[data-theme="galaxy"]{--icon-stroke:1.6}
 :root[data-theme="galaxy"] .tabbar .tb.on .ti svg{filter:drop-shadow(0 0 6px rgba(var(--glow-rgb),.7))}
-:root[data-theme="neon"]{--icon-stroke:1.7}
-:root[data-theme="neon"] .tabbar{border-top:1px solid rgba(var(--glow-rgb),.45);box-shadow:0 -4px 16px rgba(var(--glow-rgb),.18)}
-:root[data-theme="neon"] .tabbar .tb.on .ti svg{filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px rgba(var(--glow-rgb),.8))}
 :root:not([data-theme]) .tabbar .tb.on .ti svg{filter:drop-shadow(0 0 3px rgba(var(--glow-rgb),.9)) drop-shadow(0 0 8px rgba(var(--glow-rgb),.5))}
 
 /* ===== pojawianie się wylosowanego tytułu – osobno dla każdego motywu ===== */
@@ -130,16 +114,6 @@
   0%{opacity:0;transform:scale(5) translateY(-10px);filter:blur(5px)}
   70%{opacity:1;filter:blur(0)}
   100%{opacity:1;transform:none;filter:none}}
-/* Neon: litery zapalają się z migotaniem jak świetlówka */
-.rv-neon .ch{animation-name:rvNeon;animation-timing-function:steps(1,end)}
-@keyframes rvNeon{
-  0%{opacity:0}
-  12%{opacity:1;text-shadow:0 0 14px var(--glow),0 0 28px var(--glow)}
-  18%{opacity:.15;text-shadow:none}
-  30%{opacity:1;text-shadow:0 0 14px var(--glow)}
-  36%{opacity:.25;text-shadow:none}
-  52%{opacity:1;text-shadow:0 0 18px var(--glow),0 0 36px var(--glow)}
-  100%{opacity:1}}
 @media (prefers-reduced-motion: reduce){ .stage .name.rv .ch{animation-duration:1ms!important;animation-delay:0ms!important} }
 /* Gęś Wyścigowa: litery wyskakują zza kręcących się gąsek, potem gąski uciekają */
 .stage .name.rv-goose2{position:relative;font-family:var(--font-head);width:100%}
@@ -186,7 +160,6 @@
 :root[data-theme="goose"] .updicon{border-color:#2b2520}
 :root[data-theme="wizard"] .updfill{background:linear-gradient(90deg,#8a5a12,#e8b84f,#fff1c2,#e8b84f)}
 :root[data-theme="wizard"] .updver{font-family:"Cinzel",serif}
-:root[data-theme="neon"] .updov .ovin{border-color:rgba(var(--glow-rgb),.6)}
 :root[data-theme="goose"] .res .rp.m-gold{color:#a87400}
 :root[data-theme="goose"] .res .rp.m-silver{color:#5f6b78}
 :root[data-theme="goose"] .res .rp.m-bronze{color:#9a5418}
