@@ -645,6 +645,37 @@ def usuniety_motyw_neon(c):
     return pg
 
 @test
+def ranking_wedlug_procentu(c):
+    d = seed()
+    for k in list(d["docs"]):
+        if "/plays/" in k: del d["docs"][k]
+    Z = {"p": "Zosia"}
+    # Michał: 8 partii, 5 wygranych (62%); Kasia: 5 partii, 4 wygrane (80%); Zosia: 1 partia, 1 wygrana (100%)
+    res = [(1,0)]*1 + [(0,1)]*4   # (Michał wygrał, Kasia wygrała) – 5 wspólnych partii
+    i = 0
+    for mw, kw in res:
+        d["docs"][f"groups/G1/plays/r{i}"] = play("a1", "Azul", NOW - i*DAY, [dict(M, win=bool(mw)), dict(K, win=bool(kw))]); i += 1
+    for _ in range(3):
+        d["docs"][f"groups/G1/plays/r{i}"] = play("a1", "Azul", NOW - i*DAY, [dict(M, win=True), dict(Z, win=False) if False else {"p": "Kuba", "win": False}]); i += 1
+    d["docs"][f"groups/G1/plays/r{i}"] = play("a1", "Azul", NOW - i*DAY, [dict(M, win=True), {"p": "Kuba", "win": False}]); i += 1
+    d["docs"][f"groups/G1/plays/r{i}"] = play("a1", "Azul", NOW - i*DAY, [{"p": "Zosia", "win": True}, {"p": "Kuba", "win": False}])
+    pg = c.open(d)
+    pg.evaluate("localStorage.removeItem('pl-rank-sort')")
+    pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
+    first = lambda: pg.inner_text("#rank tr:nth-child(2) td:first-child").strip()
+    assert first().startswith("Michał"), "domyślnie według wygranych: " + first()
+    pg.click("#rankSort .chip:has-text('%')"); pg.wait_for_timeout(300)
+    assert first().startswith("Kasia"), "według % pierwsza powinna być Kasia: " + first()
+    t = pg.inner_text("#rank")
+    assert "Zosia" in t and "za mało partii" in t, t
+    last = pg.inner_text("#rank tr:last-child td:first-child")
+    assert "Zosia" in last or "Kuba" in last, "gracze poniżej progu powinni być na dole"
+    assert visible(pg, "#rankNote")
+    pg.reload(); pg.wait_for_timeout(1500); pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
+    assert first().startswith("Kasia"), "wybór sortowania nie został zapamiętany"
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):

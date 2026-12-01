@@ -123,6 +123,8 @@
     <h2>Wyniki</h2>
     <button class="big" id="addResult">+ Dodaj wynik</button>
     <div class="chips" id="rankFilter" style="margin:14px 0 0"></div>
+    <div class="ranksort"><span>Sortuj:</span><div class="chips" id="rankSort"></div></div>
+    <p class="ranknote" id="rankNote" hidden></p>
     <table class="rank" id="rank"></table>
   </section>
 
@@ -755,7 +757,12 @@
         <li><b>Gry</b>: liczba rozgrywek z udziałem gracza,</li>
         <li><b>%</b>: procent wygranych.</li>
       </ul>
-      <p>O kolejności decyduje liczba wygranych, a przy równej liczbie wygranych procent wygranych. Gracze z identycznym wynikiem zajmują to samo miejsce. Złota, srebrna i brązowa korona oznaczają miejsca 1–3. Jeśli należysz do kilku grup, nad rankingiem możesz wybrać jedną grupę lub wszystkie.</p>
+      <p>Przełącznik <b>Sortuj: Wygrane / %</b> nad tabelą zmienia sposób ustalania kolejności. Wybór jest zapamiętywany.</p>
+      <ul>
+        <li><b>Wygrane</b> (domyślnie): o kolejności decyduje liczba wygranych, a przy równej liczbie wygranych procent wygranych.</li>
+        <li><b>%</b>: o kolejności decyduje procent wygranych, a przy równym procencie liczba wygranych. Miejsca i korony otrzymują tylko gracze z co najmniej 5 partiami. Pozostali są wyświetlani niżej, wyszarzeni, z dopiskiem <b>za mało partii</b>.</li>
+      </ul>
+      <p>Gracze z identycznym wynikiem zajmują to samo miejsce. Złota, srebrna i brązowa korona oznaczają miejsca 1–3. Jeśli należysz do kilku grup, nad rankingiem możesz wybrać jedną grupę lub wszystkie.</p>
       <h4>7.3. Dodawanie wyniku</h4>
       <ol>
         <li>Naciśnij <b>+ Dodaj wynik</b> albo, po losowaniu, <b>Wpisz wynik po grze</b>.</li>

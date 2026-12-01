@@ -474,6 +474,7 @@
   // Jednorazowo po starcie: moje "rozegrane" muszą wynikać z wyników, w których jestem.
   // Oznaczenia bez wyniku (np. po starszej edycji wyniku albo z dawnego „Gramy!”) usuwam – gra wraca do losowania.
   const loadedP = new Set(), loadedS = new Set(), reconciled = new Set(), modesSet = new Set();
+  ui.rankSort = lsGet("pl-rank-sort", "wins");
   // gry bez ustawionego punktowania dostają sposób z ostatniego wyniku (raz, przy pierwszym wczytaniu)
   function migrateModes(gid){
     const g = groupById(gid);
@@ -2011,22 +2012,41 @@
       const st = stats[k] = stats[k] || {w:0, g:0, label: s.uid ? (acc.get(s.uid) || s.p) : s.p, account: !!s.uid};
       st.g++; if (scoreWon(pl, s)) st.w++;
     }));
-    const rows = Object.values(stats).sort((a,b) => b.w - a.w || (b.g ? b.w/b.g : 0) - (a.g ? a.w/a.g : 0) || cmp(a.label, b.label));
+    // ranking: według liczby wygranych (domyślnie) albo według procentu wygranych – wtedy liczą się gracze z co najmniej RANK_MIN partiami
+    const byPct = ui.rankSort === "pct", RANK_MIN = 5;
+    const pct = r => r.g ? r.w / r.g : 0;
+    const okPct = r => !byPct || r.g >= RANK_MIN;
+    const rows = Object.values(stats).sort((a,b) => (okPct(b) - okPct(a))
+      || (byPct ? (pct(b) - pct(a) || b.w - a.w) : (b.w - a.w || pct(b) - pct(a))) || cmp(a.label, b.label));
+    const sortEl = $("rankSort"); sortEl.innerHTML = "";
+    sortEl.hidden = !shown.length;
+    [{id: "wins", name: "Wygrane"}, {id: "pct", name: "%"}].forEach(o => {
+      const b = document.createElement("button"); b.className = "chip" + ((byPct ? "pct" : "wins") === o.id ? " on" : ""); b.textContent = o.name;
+      b.onclick = () => { ui.rankSort = o.id; lsSet("pl-rank-sort", o.id); renderResults(); };
+      sortEl.appendChild(b);
+    });
+    $("rankNote").hidden = !byPct || !shown.length;
+    $("rankNote").textContent = "Kolejność według procentu wygranych. Miejsca zajmują gracze z co najmniej " + RANK_MIN + " partiami; pozostali są niżej, wyszarzeni.";
     const t = $("rank");
     if (!shown.length) t.innerHTML = '<tr><td class="empty" style="text-align:center;border:0">' + (plays.length ? "Brak wyników w tej grupie." : "Brak wyników. Dodaj pierwszy po rozgrywce.") + '</td></tr>';
     else {
-      // miejsca: najpierw liczba wygranych, przy remisie procent wygranych; ten sam wynik = to samo miejsce
-      const pct = r => r.g ? r.w / r.g : 0;
+      // miejsca: ten sam wynik = to samo miejsce; przy „%” gracze poniżej progu nie mają miejsca
       let place = 0;
-      rows.forEach((r, i) => { place = (i && r.w === rows[i-1].w && pct(r) === pct(rows[i-1])) ? place : i + 1; r.place = place; });
+      rows.forEach((r, i) => {
+        if (!okPct(r)) { r.place = 99; return; }
+        const p = rows[i-1], same = p && okPct(p) && (byPct ? pct(r) === pct(p) && r.w === p.w : r.w === p.w && pct(r) === pct(p));
+        place = same ? place : i + 1; r.place = place;
+      });
       t.innerHTML = "<tr><th>Gracz</th><th>Wygrane</th><th>Gry</th><th>%</th></tr>";
       rows.forEach(r => {
         const tr = document.createElement("tr");
         const medal = r.w && r.place <= 3 ? ["gold", "silver", "bronze"][r.place - 1] : "";
         if (medal) tr.className = "top p" + r.place;
+        if (!okPct(r)) tr.className = "few";
         tr.innerHTML = "<td></td><td class='w'></td><td></td><td></td>";
         if (medal) tr.children[0].innerHTML = '<svg class="crown ' + medal + '" viewBox="0 0 24 18" aria-label="' + r.place + '. miejsce"><path d="M2 15 L1 4 L7 9 L12 1 L17 9 L23 4 L22 15 Z"/><rect x="2" y="15.5" width="20" height="2.5" rx="1"/></svg>';
         tr.children[0].appendChild(document.createTextNode(r.label));
+        if (!okPct(r)) { const sm = document.createElement("small"); sm.textContent = " za mało partii"; tr.children[0].appendChild(sm); }
         tr.children[1].textContent = r.w; tr.children[2].textContent = r.g;
         tr.children[3].textContent = r.g ? Math.round(100 * r.w / r.g) + "%" : "–";
         t.appendChild(tr);
@@ -2805,7 +2825,7 @@
     {view: "games", el: "#tabbar .tbbell", title: "Aktualności", text: "Kto, kiedy i co zmienił. Gdy ktoś doda coś nowego, dzwonek świeci na czerwono."},
     {view: "results", el: "#openPf", title: "Profil gracza", text: "Statystyki gracza: partie, wygrane, forma, ulubiona gra i rywale."},
     {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście."},
-    {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca."},
+    {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca. Przełącznik „Wygrane / %” nad tabelą zmienia kolejność: według liczby wygranych albo według skuteczności (liczą się gracze z co najmniej 5 partiami)."},
     {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie i wyniki w poszczególnych grach."},
     {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 usuwa."},
     {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi grupami i ustawienia konta."},
