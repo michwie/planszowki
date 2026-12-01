@@ -612,6 +612,30 @@ def nowe_motywy(c):
     return pg
 
 @test
+def wynik_w_trybie_zwyciezca(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=results]"); pg.click("#addResult"); pg.wait_for_timeout(300)
+    pg.select_option("#rfGame", "G1|c1")
+    pg.click("#rfMode .chip:has-text('Zwycięzca')"); pg.wait_for_timeout(100)
+    pg.select_option("#rfPick", "u:uA"); pg.select_option("#rfPick", "u:uK")
+    pg.fill("#rfNewPl", "Zosia"); pg.press("#rfNewPl", "Enter"); pg.wait_for_timeout(100)
+    pg.click("#rfSave"); pg.wait_for_timeout(200)
+    assert "kto wygrał" in pg.inner_text("#rfErr"), "bez zwycięzcy nie powinno się zapisać"
+    pg.click("#rfPlayers .pl >> nth=2 >> .wl"); pg.wait_for_timeout(100)
+    assert "Zosia" in pg.inner_text("#rfPreview")
+    pg.click("#rfSave"); pg.wait_for_timeout(600)
+    new = [v for k, v in docs(pg).items() if "/plays/" in k and v["gameId"] == "c1"][0]
+    assert new["mode"] == "win" and new["winners"] == ["Zosia"], new
+    assert all("pts" not in s and "place" not in s for s in new["scores"])
+    first = pg.query_selector("#resList > li")
+    assert first.inner_text().index("Zosia") < first.inner_text().index("Michał")
+    assert len(first.query_selector_all(".cup")) == 1, "tylko zwycięzca dostaje puchar"
+    # edycja zachowuje zwycięzcę
+    first.query_selector(".ed").click(); pg.wait_for_timeout(300)
+    assert "on" in pg.get_attribute("#rfPlayers .pl:has-text('Zosia') .wl", "class")
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):

@@ -649,3 +649,5 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .tbtns .link{padding:9px 2px;font-size:11px;letter-spacing:.5px}
 .tbtns span{min-width:0}
 .pl select.plc{width:130px;flex:none;padding:8px 8px}
+.pl .wl{width:130px;flex:none;padding:8px 8px;border-radius:var(--radius,6px);border:1px solid var(--line);background:var(--input-bg);color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.pl .wl.on{border-color:var(--glow);color:var(--glow);background:var(--green-soft);font-weight:700}

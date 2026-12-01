@@ -1718,9 +1718,9 @@
 
   // ================= WYNIKI =================
   // Gracz w wyniku to albo konto w aplikacji ("u:<uid>"), albo wpisane imię ("n:<imię>").
-  const MODES = [{id:"max", name:"Najwięcej pkt"}, {id:"min", name:"Najmniej pkt"}, {id:"place", name:"Miejsca"}, {id:"coop", name:"Kooperacja"}];
+  const MODES = [{id:"max", name:"Najwięcej pkt"}, {id:"min", name:"Najmniej pkt"}, {id:"place", name:"Miejsca"}, {id:"win", name:"Zwycięzca"}, {id:"coop", name:"Kooperacja"}];
   const MODE_INFO = {max: "Wygrywa gracz z największą liczbą punktów.", min: "Wygrywa gracz z najmniejszą liczbą punktów.",
-    place: "Bez punktów – liczy się kolejność, np. kto pierwszy skończy.", coop: "Wszyscy grają razem przeciw grze – wspólna wygrana albo przegrana."};
+    place: "Bez punktów – liczy się kolejność, np. kto pierwszy skończy.", win: "Bez punktów i miejsc – zaznaczasz, kto wygrał; pozostali przegrywają.", coop: "Wszyscy grają razem przeciw grze – wspólna wygrana albo przegrana."};
   // sposób punktowania gry: ustawiony przy grze, a jeśli brak – z ostatniego wyniku tej gry
   function gameMode(game){ return (game && MODES.some(m => m.id === game.mode)) ? game.mode : lastModeFor(game ? game.id : ""); }
   function modeChips(box, cur, onPick){
@@ -1771,8 +1771,8 @@
     games.forEach(x => { const o = document.createElement("option"); o.value = optVal(x.group.id, x.game.id); o.textContent = x.game.name + (groups.length > 1 ? "  ·  " + x.group.name : ""); sel.appendChild(o); });
     if (edit) {
       rf = { editId: edit.id, orig: edit, gid: edit.groupId, gameId: edit.gameId, mode: edit.mode || "max", coopWin: edit.coopWin !== false,
-             list: [], pts: {}, place: {}, labels: {}, exps: new Set((edit.exps || []).map(e => e.id)) };
-      (edit.scores || []).forEach(x => { const k = scoreKey(x); rf.list.push(k); rf.labels[k] = x.p; if (x.pts !== undefined) rf.pts[k] = String(x.pts); if (x.place !== undefined) rf.place[k] = x.place; });
+             list: [], pts: {}, place: {}, wins: new Set(), labels: {}, exps: new Set((edit.exps || []).map(e => e.id)) };
+      (edit.scores || []).forEach(x => { const k = scoreKey(x); rf.list.push(k); rf.labels[k] = x.p; if (x.pts !== undefined) rf.pts[k] = String(x.pts); if (x.place !== undefined) rf.place[k] = x.place; if (edit.mode === "win" && scoreWon(edit, x)) rf.wins.add(k); });
       if (!findGame(edit.gameId, edit.groupId)) { const o = document.createElement("option"); o.value = optVal(edit.groupId, edit.gameId); o.textContent = edit.gameName + " (usunięta z listy)"; sel.insertBefore(o, sel.firstChild); }
       sel.value = optVal(edit.groupId, edit.gameId);
       $("rfDate").value = dateStr(edit.at);
@@ -1780,7 +1780,7 @@
       $("rfTitle").textContent = "Edytuj wynik"; $("rfSave").textContent = "Zapisz zmiany";
     } else {
       const pick = (gameId && findGame(gameId, gid)) || games[0];
-      rf = { gid: pick.group.id, gameId: pick.game.id, mode: gameMode(pick.game), coopWin: true, list: [], pts: {}, place: {}, labels: {},
+      rf = { gid: pick.group.id, gameId: pick.game.id, mode: gameMode(pick.game), coopWin: true, list: [], pts: {}, place: {}, wins: new Set(), labels: {},
              exps: new Set(presetExp && findExp(pick.game, presetExp) ? [presetExp] : []) };
       sel.value = optVal(rf.gid, rf.gameId);
       $("rfDate").value = todayStr();
@@ -1798,6 +1798,7 @@
   function computeWinners(){   // zwraca klucze zwycięzców
     const chosen = rf.list.slice();
     if (rf.mode === "coop") return rf.coopWin ? chosen : [];
+    if (rf.mode === "win") { const w = chosen.filter(k => rf.wins.has(k)); return w.length ? w : null; }
     if (rf.mode === "place") { if (!chosen.length) return null; const best = Math.min(...chosen.map(k => placeOfRf(k))); return chosen.filter(k => placeOfRf(k) === best); }
     const nums = chosen.map(k => ({k, v: parseFloat(String(rf.pts[k] ?? "").replace(",", "."))})).filter(x => !isNaN(x.v));
     if (!nums.length || nums.length < chosen.length) return null;
@@ -1819,12 +1820,19 @@
     $("rfCoop").hidden = rf.mode !== "coop";
     const c = $("rfCoopRes"); c.innerHTML = "";
     [{v:true, n:"Wygrana"}, {v:false, n:"Przegrana"}].forEach(o => { const b = document.createElement("button"); b.type = "button"; b.className = "chip" + (rf.coopWin === o.v ? " on" : ""); b.textContent = o.n; b.onclick = () => { rf.coopWin = o.v; renderRF(); }; c.appendChild(b); });
-    $("rfPlLabel").textContent = rf.mode === "coop" ? "Kto grał (punkty opcjonalnie)" : (rf.mode === "place" ? "Gracze i miejsca" : "Gracze i punkty");
+    $("rfPlLabel").textContent = rf.mode === "coop" ? "Kto grał (punkty opcjonalnie)" : rf.mode === "place" ? "Gracze i miejsca" : rf.mode === "win" ? "Gracze – zaznacz, kto wygrał" : "Gracze i punkty";
     const box = $("rfPlayers"); box.innerHTML = "";
     if (!rf.list.length) box.innerHTML = '<div class="empty" style="text-align:left;padding:4px 0">Nikt jeszcze nie dodany – wybierz gracza z listy poniżej albo wpisz nowego.</div>';
     rf.list.forEach(k => {
       const row = document.createElement("div"); row.className = "pl on";
-      if (rf.mode === "place") {
+      if (rf.mode === "win") {
+        // tylko wygrana albo przegrana
+        const won = rf.wins.has(k);
+        row.innerHTML = '<span class="tg"></span><button type="button" class="wl' + (won ? " on" : "") + '"></button><button type="button" class="ib rm" aria-label="Usuń z tej rozgrywki">✕</button>';
+        const wb = row.querySelector(".wl"); wb.textContent = won ? "🏆 Wygrana" : "Przegrana";
+        wb.setAttribute("aria-pressed", won ? "true" : "false");
+        wb.onclick = () => { if (rf.wins.has(k)) rf.wins.delete(k); else rf.wins.add(k); renderRF(); };
+      } else if (rf.mode === "place") {
         // miejsce zamiast punktów: lista 1..n (to samo miejsce = remis)
         row.innerHTML = '<span class="tg"></span><select class="plc"></select><button type="button" class="ib rm" aria-label="Usuń z tej rozgrywki">✕</button>';
         const sel = row.querySelector("select"); sel.setAttribute("aria-label", "Miejsce: " + labelOf(k));
@@ -1837,7 +1845,7 @@
         inp.oninput = () => { rf.pts[k] = inp.value; updatePreview(); };
       }
       row.querySelector(".tg").textContent = labelOf(k) + (k.startsWith("u:") ? " ◉" : "");
-      row.querySelector(".rm").onclick = () => { rf.list = rf.list.filter(x => x !== k); delete rf.pts[k]; delete rf.place[k]; renderRF(); };
+      row.querySelector(".rm").onclick = () => { rf.list = rf.list.filter(x => x !== k); delete rf.pts[k]; delete rf.place[k]; rf.wins.delete(k); renderRF(); };
       box.appendChild(row);
     });
     // lista wyboru: najpierw konta w aplikacji, potem wpisani gracze
@@ -1872,7 +1880,7 @@
     if (!rf.list.includes(key)) rf.list.push(key);
     renderRF();
     const rows = $("rfPlayers").querySelectorAll(".pl"); const r = rows[rf.list.indexOf(key)];
-    if (r && rf.mode !== "coop" && rf.mode !== "place") r.querySelector("input").focus();
+    if (r && (rf.mode === "max" || rf.mode === "min")) r.querySelector("input").focus();
   }
   $("rfPick").onchange = () => { const v = $("rfPick").value; if (v) addToGame(v); };
   $("rfAddPl").addEventListener("submit", e => {
@@ -1903,7 +1911,7 @@
     const chosen = rf.list.slice();
     if (!chosen.length) { $("rfErr").textContent = "Dodaj graczy, którzy grali."; return; }
     const win = computeWinners();
-    if (rf.mode !== "coop" && !win) { $("rfErr").textContent = rf.mode === "place" ? "Ustaw miejsca graczy." : "Wpisz punkty każdego gracza."; return; }
+    if (rf.mode !== "coop" && !win) { $("rfErr").textContent = rf.mode === "place" ? "Ustaw miejsca graczy." : rf.mode === "win" ? "Zaznacz, kto wygrał." : "Wpisz punkty każdego gracza."; return; }
     const f = findGame(rf.gameId, rf.gid);
     const keepOld = !f && rf.editId && rf.gameId === rf.orig.gameId && rf.gid === rf.orig.groupId;
     if (!f && !keepOld) { $("rfErr").textContent = "Wybierz grę."; return; }
@@ -1916,6 +1924,7 @@
       const sc = {p: labelOf(k), win: winSet.has(k)};
       if (k.startsWith("u:")) sc.uid = k.slice(2);
       if (rf.mode === "place") sc.place = Math.min(placeOfRf(k), chosen.length);
+      else if (rf.mode === "win") {}
       else { const v = parseFloat(String(rf.pts[k] ?? "").replace(",", ".")); if (!isNaN(v)) sc.pts = v; }
       return sc;
     });
@@ -2603,7 +2612,7 @@
       for (let i = 0; i < plays.length; i += 400) {
         const b = db.batch();
         plays.slice(i, i + 400).forEach(p => {
-          const doc = { gameId: String(p.gameId || ""), gameName: String(p.gameName), exps: (Array.isArray(p.exps) ? p.exps : []).map(e => ({id: String(e.id), name: String(e.name)})), at: Number(p.at) || Date.now(), mode: ["max","min","coop","place"].includes(p.mode) ? p.mode : "max",
+          const doc = { gameId: String(p.gameId || ""), gameName: String(p.gameName), exps: (Array.isArray(p.exps) ? p.exps : []).map(e => ({id: String(e.id), name: String(e.name)})), at: Number(p.at) || Date.now(), mode: ["max","min","coop","place","win"].includes(p.mode) ? p.mode : "max",
                         scores: (p.scores || []).map(s => { const o = {p: String(s.p)}; if (s.pts !== undefined) o.pts = Number(s.pts); if (s.place !== undefined) o.place = Number(s.place); if (s.uid) o.uid = String(s.uid); if (s.win !== undefined) o.win = !!s.win; return o; }),
                         winners: (p.winners || []).map(String), createdBy: me.uid, createdByName: me.name };
           doc.viewers = [...new Set(doc.scores.filter(x => x.uid).map(x => x.uid).concat(me.uid))];
@@ -2795,7 +2804,7 @@
     {view: "games", el: "#openList", title: "Lista gier", text: "Tu dodajesz gry przyciskiem „+ Nowa gra” – z nazwą i sposobem punktowania. Przy każdej grze: ⓘ informacje i historia partii, ✎ edycja – punktowanie, okładka, notatka, rozszerzenia i wykluczanie z losowania."},
     {view: "games", el: "#tabbar .tbbell", title: "Aktualności", text: "Kto, kiedy i co zmienił. Gdy ktoś doda coś nowego, dzwonek świeci na czerwono."},
     {view: "results", el: "#openPf", title: "Profil gracza", text: "Statystyki gracza: partie, wygrane, forma, ulubiona gra i rywale."},
-    {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty albo, w trybie „Miejsca”, zajęte miejsca. Możesz też dopisać, gdzie i jak długo graliście."},
+    {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście."},
     {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca."},
     {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie i wyniki w poszczególnych grach."},
     {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 usuwa."},
