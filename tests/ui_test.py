@@ -131,14 +131,42 @@ def dodanie_wyniku(c):
 def okno_potwierdzenia_usuwania_wyniku(c):
     pg = c.open(seed())
     pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(200)
-    n = lambda: len([k for k in docs(pg) if "/plays/" in k])
-    before = n()
+    live = lambda: len([k for k, v in docs(pg).items() if "/plays/" in k and not v.get("deletedAt")])
+    before = live(); items = len(pg.query_selector_all("#resList > li"))
     pg.click("#resList .del >> nth=0"); pg.wait_for_timeout(200)
     assert visible(pg, "#cf"), "brak okna potwierdzenia"
     pg.click("#cfNo"); pg.wait_for_timeout(200)
-    assert not visible(pg, "#cf") and n() == before, "Anuluj nie powinno nic usuwać"
+    assert not visible(pg, "#cf") and live() == before, "Anuluj nie powinno nic usuwać"
     pg.click("#resList .del >> nth=0"); pg.click("#cfYes"); pg.wait_for_timeout(600)
-    assert n() == before - 1, "wynik nie został usunięty"
+    assert live() == before - 1, "wynik nie trafił do kosza"
+    assert len(pg.query_selector_all("#resList > li")) == items - 1, "wynik w koszu nie powinien być widoczny"
+    return pg
+
+@test
+def kosz_na_wyniki(c):
+    d = seed()
+    d["docs"]["groups/G1/plays/old"] = dict(play("c1", "Catan", NOW - 50*DAY, [dict(M, pts=1, win=True)]), deletedAt=1)
+    pg = c.open(d); pg.wait_for_timeout(800)
+    assert "groups/G1/plays/old" not in docs(pg), "wynik w koszu dłużej niż 30 dni nie został usunięty"
+    pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(200)
+    # p3: Wiedźmin (Michał i Marta <3) – po usunięciu Wiedźmin wraca do losowania
+    li = pg.locator("#resList > li", has_text="Wiedźmin").first
+    li.locator(".del").click(); pg.click("#cfYes"); pg.wait_for_timeout(600)
+    assert docs(pg)["groups/G1/plays/p3"].get("deletedAt"), "brak oznaczenia kosza"
+    assert "w1" not in docs(pg).get("groups/G1/userState/uA", {}).get("played", {}), "gra nie wróciła do losowania"
+    pg.click("#tabbar .tb[data-view=more]"); pg.wait_for_timeout(200)
+    assert "(1)" in pg.inner_text("#trashCount")
+    pg.click("#openTrash"); pg.wait_for_timeout(300)
+    assert "Wiedźmin" in pg.inner_text("#trashPlays")
+    pg.click("#trashPlays .trest"); pg.wait_for_timeout(600)
+    assert not docs(pg)["groups/G1/plays/p3"].get("deletedAt"), "wynik nie został przywrócony"
+    assert "w1" in docs(pg)["groups/G1/userState/uA"]["played"], "po przywróceniu gra powinna znów być rozegrana"
+    # usunięcie na zawsze
+    pg.click("[data-close=trashOv]"); pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
+    pg.locator("#resList > li", has_text="Wiedźmin").first.locator(".del").click(); pg.click("#cfYes"); pg.wait_for_timeout(600)
+    pg.click("#tabbar .tb[data-view=more]"); pg.click("#openTrash"); pg.wait_for_timeout(300)
+    pg.click("#trashPlays .tdel"); pg.click("#cfYes"); pg.wait_for_timeout(600)
+    assert "groups/G1/plays/p3" not in docs(pg), "wynik nie został usunięty na zawsze"
     return pg
 
 @test
@@ -684,6 +712,25 @@ def motywy_alfabetycznie_i_domyslny(c):
     names = [e.inner_text() for e in pg.query_selector_all("#themeList .tn")]
     names = [n.replace("✓", "").strip() for n in names]
     assert names == ["Galaktyka", "Gęś Wyścigowa", "Matrix", "Stół", "Szkoła Magii", "Wieczór planszówek"], names
+    return pg
+
+@test
+def kalendarz_gier(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
+    assert visible(pg, "#openCal"), "brak przycisku Kalendarz"
+    pg.click("#openCal"); pg.wait_for_timeout(400)
+    yr = pg.inner_text("#calYear")
+    pg.evaluate("y => {}", yr)
+    # dane testowe są z 2026 r.
+    while pg.inner_text("#calYear") != "2026" and not pg.is_disabled("#calPrev"): pg.click("#calPrev"); pg.wait_for_timeout(200)
+    assert "3 partie" in pg.inner_text("#calSum"), pg.inner_text("#calSum")
+    pg.locator("#calGrid .cald.l1").first.click(); pg.wait_for_timeout(400)
+    assert visible(pg, "#calDayOv"), "dzień nie otworzył się w osobnym oknie"
+    assert len(pg.query_selector_all("#calDayList > li")) == 1
+    pg.click("[data-close=calDayOv]"); pg.wait_for_timeout(200)
+    pg.select_option("#calPlayer", "n:Marta <3"); pg.wait_for_timeout(200)
+    assert "1 partia" in pg.inner_text("#calSum"), pg.inner_text("#calSum")
     return pg
 
 @test

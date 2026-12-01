@@ -658,3 +658,32 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .ranknote{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.4}
 .rank tr.few td{opacity:.5}
 .rank tr.few small{font-size:11px;color:var(--muted)}
+/* kalendarz gier */
+.resbtns{margin:0 0 14px}
+.resbtns .listbtn{margin:0}
+.calbar{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 10px}
+.calbar b{font-family:var(--font-head);font-size:20px;color:var(--glow);min-width:70px;text-align:center}
+.calnav{padding:6px 14px;border-radius:8px;font-size:18px}
+.calnav:disabled{opacity:.3}
+#calPlayer{margin-bottom:8px}
+.calsum{font-size:13px;color:var(--muted);margin:2px 0 12px;text-align:center}
+.calgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.calm{min-width:0}
+.calmh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.calmh b{font-size:13px;color:var(--ink);text-transform:capitalize}
+.calmh span{font-size:11px;color:var(--glow);font-weight:700}
+.calds{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.calwd{font-size:8px;color:var(--muted);text-align:center}
+.cald{aspect-ratio:1;border:0;border-radius:3px;padding:0;font-size:9px;line-height:1;color:var(--muted);background:rgba(127,127,127,.10);cursor:pointer;box-shadow:none;font-family:inherit}
+.cald.l1{background:rgba(var(--glow-rgb),.35);color:var(--ink)}
+.cald.l2{background:rgba(var(--glow-rgb),.62);color:var(--accent-ink)}
+.cald.l3{background:rgba(var(--glow-rgb),.95);color:var(--accent-ink);font-weight:700}
+.cald.today{outline:1px solid var(--muted)}
+.cald.sel{outline:2px solid var(--amber);outline-offset:1px}
+.calleg{display:flex;align-items:center;justify-content:center;gap:4px;margin:14px 0 6px;font-size:11px;color:var(--muted)}
+.calleg i{width:12px;height:12px;border-radius:3px;display:inline-block;background:rgba(127,127,127,.10)}
+.calleg i.l1{background:rgba(var(--glow-rgb),.35)} .calleg i.l2{background:rgba(var(--glow-rgb),.62)} .calleg i.l3{background:rgba(var(--glow-rgb),.95)}
+.calleg span{margin:0 4px}
+.calday{margin-top:10px}
+@media (min-width:600px){ .calgrid{grid-template-columns:1fr 1fr 1fr} }
+.trashit .ti .tw{color:var(--ink);font-size:12px}

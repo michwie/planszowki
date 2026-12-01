@@ -61,7 +61,8 @@
   const coversBy = {};           // gid -> {gameId: dataUrl}  (okładki gier)
   const coverSubs = {};
   const logRole = {};            // gid -> rola, z którą subskrybowano Change Log
-  const playsBy = {};            // gid -> [play]
+  const playsBy = {};
+  const trashPlaysBy = {};       // gid -> [wynik w koszu]            // gid -> [play]
   const playSubs = {};           // gid -> unsubscribe
   const logsBy = {};             // gid -> [wpis dziennika]
   const stateBy = {};            // gid -> {played:{gameId:ts}, history:[]}  – tylko moje
@@ -271,7 +272,7 @@
   function stopApp(){
     me = null; clearTimeout(snapTimer); snapList = [];
     if (groupsUnsub) { groupsUnsub(); groupsUnsub = null; }
-    Object.keys(playSubs).forEach(k => { playSubs[k](); delete playSubs[k]; delete playsBy[k]; });
+    Object.keys(playSubs).forEach(k => { playSubs[k](); delete playSubs[k]; delete playsBy[k]; delete trashPlaysBy[k]; });
     Object.keys(logSubs).forEach(k => { logSubs[k](); delete logSubs[k]; delete logsBy[k]; });
     Object.keys(stateSubs).forEach(k => { stateSubs[k](); delete stateSubs[k]; delete stateBy[k]; });
     Object.keys(shelfSubs).forEach(k => { shelfSubs[k](); delete shelfSubs[k]; delete shelfBy[k]; });
@@ -310,7 +311,7 @@
       Object.keys(logSubs).forEach(k => { if (!ids.has(k)) { logSubs[k](); delete logSubs[k]; delete logsBy[k]; } });
       Object.keys(stateSubs).forEach(k => { if (!ids.has(k)) { stateSubs[k](); delete stateSubs[k]; delete stateBy[k]; } });
       if (!qs.metadata.fromCache) { groups.forEach(g => backfillPlays(g)); purgeExpired(); }
-      $("trashCount").textContent = trashed.length ? "(" + trashed.length + ")" : "";
+      updateTrashCount();
       if (!$("trashOv").hidden) renderTrash();
       setStatus(qs.metadata.fromCache ? "Tryb offline – zmiany wyślę po połączeniu" : "Połączono ✓");
       render();
@@ -429,7 +430,12 @@
   function subPlays(gid, attempt){
     if (playSubs[gid]) return;
     playSubs[gid] = pcol(gid).where("viewers", "array-contains", me.uid).onSnapshot(ps => {
-      playsBy[gid] = ps.docs.map(d => Object.assign({}, d.data(), {id: d.id, groupId: gid})).sort((a,b) => b.at - a.at);
+      const docs = ps.docs.map(d => Object.assign({}, d.data(), {id: d.id, groupId: gid})).sort((a,b) => b.at - a.at);
+      playsBy[gid] = docs.filter(p => !p.deletedAt);          // wyniki w koszu nie liczą się nigdzie
+      trashPlaysBy[gid] = docs.filter(p => p.deletedAt);
+      if (!ps.metadata.fromCache) purgeTrashPlays(gid);
+      if (!$("trashOv").hidden) renderTrash();
+      updateTrashCount();
       renderDrawStats(); if (!$("gi").hidden) renderGameInfo(); renderAllRes();
       if (!ps.metadata.fromCache) { loadedP.add(gid); reconcileMine(gid); migrateModes(gid); }
       renderResults();
@@ -1348,7 +1354,7 @@
       for (const g of groups.slice()) {
         if (isOwner(g)) { await deleteGroup(g, true); continue; }
         // usuń mnie z wyników tej grupy
-        for (const pl of (playsBy[g.id] || [])) {
+        for (const pl of (playsBy[g.id] || []).concat(trashPlaysBy[g.id] || [])) {
           const scores = (pl.scores || []).filter(x => x.uid !== uidMe);
           const viewers = (pl.viewers || []).filter(u => u !== uidMe);
           const ref = pcol(g.id).doc(pl.id);
@@ -1659,7 +1665,23 @@
   }
   function renderTrash(){
     const ul = $("trashList"); if (!ul) return; ul.innerHTML = "";
-    $("trashEmpty").hidden = trashed.length > 0;
+    const tp = trashedPlays();
+    $("trashEmpty").hidden = trashed.length + tp.length > 0;
+    $("trashGroupsH").hidden = !trashed.length; $("trashPlaysH").hidden = !tp.length;
+    const pl2 = $("trashPlays"); pl2.innerHTML = "";
+    const acc = accounts();
+    tp.forEach(p => {
+      const li = document.createElement("li"); li.className = "trashit";
+      const until = p.deletedAt + TRASH_DAYS * 86400000;
+      li.innerHTML = '<div class="ti"><b></b><span class="tw"></span><span></span></div><div class="gebtns"><button type="button" class="gebtn trest">↺ Przywróć</button><button type="button" class="gebtn gedel tdel">🗑 Usuń na zawsze</button></div>';
+      li.querySelector("b").textContent = playLabel(p) + " · " + fmt(p.at);
+      li.querySelector(".tw").textContent = sortScores(p).map(x => (scoreWon(p, x) ? "🏆 " : "") + (x.uid ? (acc.get(x.uid) || x.p) : x.p)).join(", ");
+      li.querySelector("span:last-child").textContent = "w koszu od " + fmt(p.deletedAt) + " · trwałe usunięcie " + fmt(until);
+      li.querySelector(".trest").onclick = () => restorePlay(p);
+      li.querySelector(".tdel").onclick = () => confirmDialog({title: "Usunąć wynik na zawsze?", icon: "⚠", yes: "Usuń na zawsze", danger: true,
+        text: playLabel(p) + " z " + fmt(p.at) + " zostanie trwale usunięty. Tego nie da się cofnąć.", onYes: () => deletePlayForever(p)});
+      pl2.appendChild(li);
+    });
     trashed.forEach(d => {
       const li = document.createElement("li"); li.className = "trashit";
       const until = d.deletedAt + TRASH_DAYS * 86400000;
@@ -2053,7 +2075,7 @@
       });
     }
     renderH2H(shown, acc);
-    renderProfile(); renderRecords();
+    renderProfile(); renderRecords(); renderCal();
     const ul = $("resList"); ul.innerHTML = "";
     if (!shown.length) { ul.innerHTML = '<li class="empty" style="justify-content:center">—</li>'; return; }
     shown.slice(0, 15).forEach(pl => ul.appendChild(resultItem(pl, acc)));
@@ -2105,13 +2127,7 @@
     li.querySelector(".sh").onclick = () => shareResult(pl);
     if (mayEdit) {
       li.querySelector(".ed").onclick = () => { ui.resArmed = null; openResult(null, null, pl); };
-      li.querySelector(".del").onclick = () => confirmDialog({title: "Usunąć wynik?", text: playLabel(pl) + " z " + fmt(pl.at) + ". Gra wróci do losowania u graczy z tej partii.", icon: "🗑", yes: "Usuń", danger: true, onYes: () => {
-        commitB((b, log, extra) => {
-          b.delete(pcol(pl.groupId).doc(pl.id));
-          extra(b => unmarkPlay(b, pl));
-          log(pl.groupId, "result", "Usunięcie wyniku: " + q(playLabel(pl)) + " z " + fmt(pl.at), pl.viewers || [me.uid]);
-        }).catch(e => toast(errMsg(e)));
-      }});
+      li.querySelector(".del").onclick = () => confirmDialog({title: "Przenieść wynik do kosza?", text: playLabel(pl) + " z " + fmt(pl.at) + ". Gra wróci do losowania u graczy z tej partii. Przez " + TRASH_DAYS + " dni wynik można przywrócić w Więcej › Kosz.", icon: "🗑", yes: "Do kosza", danger: true, onYes: () => trashPlay(pl)});
     }
     return li;
   }
@@ -2407,6 +2423,77 @@
     const sc = document.querySelector("#help .ovscroll");
     if (h && sc) sc.scrollTo({top: h.offsetTop - sc.offsetTop - 8, behavior: "smooth"});
   });
+
+  // ================= KALENDARZ GIER =================
+  // siatka dni każdego miesiąca; kolor dnia zależy od liczby partii; naciśnięcie dnia pokazuje partie
+  const MONTHS = ["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
+  const MONTHS_GEN = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+  let calYear = new Date().getFullYear(), calWho = "", calSel = "";
+  const dkey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  function calPlays(){
+    const all = allPlays();
+    return calWho ? all.filter(p => (p.scores || []).some(sc => scoreKey(sc) === calWho)) : all;
+  }
+  function renderCal(){
+    const all = allPlays(), acc = accounts(), names = playerNames(all, acc);
+    $("openCal").hidden = !all.length;
+    if ($("calOv").hidden) return;
+    const sel = $("calPlayer"); sel.innerHTML = "";
+    const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Wszyscy gracze"; sel.appendChild(o0);
+    [...names.entries()].sort((x, y) => cmp(x[1], y[1])).forEach(([k, n]) => { const o = document.createElement("option"); o.value = k; o.textContent = n; sel.appendChild(o); });
+    if (calWho && !names.has(calWho)) calWho = "";
+    sel.value = calWho;
+    $("calYear").textContent = calYear;
+    const nowY = new Date().getFullYear();
+    $("calNext").disabled = calYear >= nowY;
+    const years = all.map(p => new Date(p.at).getFullYear());
+    $("calPrev").disabled = !years.some(y => y < calYear);
+    const plays = calPlays().filter(p => new Date(p.at).getFullYear() === calYear);
+    const byDay = new Map(); plays.forEach(p => { const k = dkey(p.at); (byDay.get(k) || byDay.set(k, []).get(k)).push(p); });
+    const perMonth = Array(12).fill(0); plays.forEach(p => perMonth[new Date(p.at).getMonth()]++);
+    const best = perMonth.indexOf(Math.max(...perMonth));
+    $("calSum").textContent = plays.length
+      ? plural(plays.length, "partia", "partie", "partii") + " · " + plural(byDay.size, "dzień", "dni", "dni") + " z grami · najwięcej: " + MONTHS[best] + " (" + perMonth[best] + ")"
+      : "Brak partii w " + calYear + " roku.";
+    const grid = $("calGrid"); grid.innerHTML = "";
+    const today = new Date(); const lastMonth = calYear === nowY ? today.getMonth() : 11;
+    for (let m = lastMonth; m >= 0; m--) {
+      const box = document.createElement("div"); box.className = "calm";
+      const h = document.createElement("div"); h.className = "calmh"; h.innerHTML = "<b></b><span></span>";
+      h.querySelector("b").textContent = MONTHS[m]; h.querySelector("span").textContent = perMonth[m] ? perMonth[m] : "";
+      box.appendChild(h);
+      const days = document.createElement("div"); days.className = "calds";
+      ["Pn","Wt","Śr","Cz","Pt","So","Nd"].forEach(t => { const e = document.createElement("span"); e.className = "calwd"; e.textContent = t; days.appendChild(e); });
+      const first = new Date(calYear, m, 1), off = (first.getDay() + 6) % 7, n = new Date(calYear, m + 1, 0).getDate();
+      for (let i = 0; i < off; i++) days.appendChild(document.createElement("span"));
+      for (let d = 1; d <= n; d++) {
+        const k = calYear + "-" + (m + 1) + "-" + d, list = byDay.get(k) || [];
+        const c = document.createElement("button"); c.type = "button";
+        c.className = "cald l" + Math.min(3, list.length) + (k === calSel ? " sel" : "") + (calYear === nowY && m === today.getMonth() && d === today.getDate() ? " today" : "");
+        c.textContent = d; c.setAttribute("aria-label", d + " " + MONTHS_GEN[m] + ": " + plural(list.length, "partia", "partie", "partii"));
+        c.onclick = () => { calSel = k; renderCal(); openCalDay(); };
+        days.appendChild(c);
+      }
+      box.appendChild(days); grid.appendChild(box);
+    }
+    if (!$("calDayOv").hidden) renderCalDay(byDay);
+  }
+  // okno z partiami wybranego dnia
+  function openCalDay(){ openOv("calDayOv"); renderCalDay(); }
+  function renderCalDay(byDay){
+    if (!calSel) return;
+    if (!byDay) { byDay = new Map(); calPlays().forEach(p => { const k = dkey(p.at); (byDay.get(k) || byDay.set(k, []).get(k)).push(p); }); }
+    const list = (byDay.get(calSel) || []).slice().sort((a, b) => a.at - b.at);
+    const [yy, mm, dd] = calSel.split("-").map(Number);
+    $("calDayTitle").textContent = dd + " " + MONTHS_GEN[mm - 1] + " " + yy;
+    $("calDaySum").textContent = list.length ? plural(list.length, "partia", "partie", "partii") : "Tego dnia nie było partii.";
+    const ul = $("calDayList"); ul.innerHTML = "";
+    const acc = accounts(); list.forEach(p => ul.appendChild(resultItem(p, acc)));
+  }
+  $("openCal").onclick = () => { calYear = new Date().getFullYear(); calSel = ""; openOv("calOv"); renderCal(); };
+  $("calPrev").onclick = () => { calYear--; calSel = ""; renderCal(); };
+  $("calNext").onclick = () => { calYear++; calSel = ""; renderCal(); };
+  $("calPlayer").onchange = e => { calWho = e.target.value; renderCal(); };
   $("openH2h").onclick = () => openOv("h2hOv");
   $("h2hA").onchange = e => { h2h.a = e.target.value; if (h2h.b === h2h.a) h2h.b = ""; renderResults(); };
   $("h2hB").onchange = e => { h2h.b = e.target.value; renderResults(); };
@@ -2827,8 +2914,9 @@
     {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście."},
     {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca. Przełącznik „Wygrane / %” nad tabelą zmienia kolejność: według liczby wygranych albo według skuteczności (liczą się gracze z co najmniej 5 partiami)."},
     {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie i wyniki w poszczególnych grach."},
-    {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 usuwa."},
-    {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi grupami i ustawienia konta."},
+    {view: "results", el: "#openCal", title: "Kalendarz gier", text: "Kalendarz całego roku: im więcej partii danego dnia, tym mocniejszy kolor. Naciśnij dzień, aby zobaczyć jego partie."},
+    {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 przenosi do kosza."},
+    {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi grupami i wynikami oraz ustawienia konta."},
     {view: "more", el: "#openTour", title: "To wszystko!", text: "Samouczek uruchomisz ponownie tutaj. Szczegóły znajdziesz w Instrukcji. Miłej gry!"}
   ];
   let tourI = -1, tourSteps = [];
@@ -2885,6 +2973,46 @@
   function maybeStartTour(){
     if (lsGet(tourKey(), 0)) return;
     setTimeout(() => { if (me && !$("appView").hidden && $("tour").hidden && !document.querySelector(".ov:not([hidden])")) startTour(); }, 2500);
+  }
+
+
+  // ================= KOSZ NA WYNIKI =================
+  function trashPlay(pl){
+    commitB((b, log, extra) => {
+      b.update(pcol(pl.groupId).doc(pl.id), {deletedAt: Date.now(), deletedBy: me.uid});
+      extra(b => unmarkPlay(b, pl));
+      log(pl.groupId, "result", "Usunięcie wyniku: " + q(playLabel(pl)) + " z " + fmt(pl.at), pl.viewers || [me.uid]);
+    }).then(() => toast("Wynik jest w koszu")).catch(e => toast(errMsg(e)));
+  }
+  // przywrócenie: wynik wraca, a gra znów jest oznaczona jako rozegrana u graczy z tej partii
+  function markPlay(b, pl){
+    const g = groupById(pl.groupId), f = findGame(pl.gameId, pl.groupId); if (!g || !f) return;
+    const vs = (pl.exps && pl.exps.length) ? pl.exps.map(e => findExp(f.game, e.id)).filter(Boolean) : [null];
+    if (!vs.length) return;
+    [...new Set((pl.scores || []).filter(x => x.uid).map(x => x.uid))].filter(u => (g.memberIds || []).includes(u)).forEach(u => {
+      const played = {}; vs.forEach(e => played[vkey(f.game, e)] = pl.at);
+      stateSet(b, pl.groupId, u, {played, history: FV.arrayUnion(...vs.map(e => histEntry(f.game, pl.at, e)))});
+    });
+  }
+  function restorePlay(pl){
+    commitB((b, log, extra) => {
+      b.update(pcol(pl.groupId).doc(pl.id), {deletedAt: FV.delete(), deletedBy: FV.delete()});
+      extra(b => markPlay(b, pl));
+      log(pl.groupId, "result", "Przywrócenie wyniku: " + q(playLabel(pl)) + " z " + fmt(pl.at), pl.viewers || [me.uid]);
+    }).then(() => toast("Przywrócono wynik")).catch(e => toast(errMsg(e)));
+  }
+  function deletePlayForever(pl){
+    pcol(pl.groupId).doc(pl.id).delete().then(() => toast("Usunięto wynik na zawsze")).catch(e => toast(errMsg(e)));
+  }
+  const trashedPlays = () => Object.values(trashPlaysBy).flat().filter(p => canEdit(groupById(p.groupId))).sort((a, b) => b.deletedAt - a.deletedAt);
+  function purgeTrashPlays(gid){
+    const g = groupById(gid); if (!g || !canEdit(g)) return;
+    (trashPlaysBy[gid] || []).filter(p => Date.now() - p.deletedAt > TRASH_DAYS * 86400000)
+      .forEach(p => pcol(gid).doc(p.id).delete().catch(() => {}));
+  }
+  function updateTrashCount(){
+    const n = trashed.length + trashedPlays().length;
+    $("trashCount").textContent = n ? "(" + n + ")" : "";
   }
 
   // ================= KOPIE NA SERWERZE =================

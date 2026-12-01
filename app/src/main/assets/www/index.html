@@ -128,7 +128,7 @@
     <table class="rank" id="rank"></table>
   </section>
 
-  <button class="listbtn h2hopen" id="openH2h" hidden>⚔ Pojedynki</button>
+  <div class="row2 resbtns"><button class="listbtn" id="openH2h" hidden>⚔ Pojedynki</button><button class="listbtn" id="openCal" hidden>📅 Kalendarz</button></div>
 
   <section class="card">
     <h2>Ostatnie wyniki</h2>
@@ -247,9 +247,12 @@
   <div class="ovin">
     <div class="ovhead"><h2>Kosz</h2><button class="ovclose" data-close="trashOv" aria-label="Zamknij">✕</button></div>
     <div class="ovscroll" style="border-top:0">
-      <p class="rolenote" style="margin-top:4px">Usunięte grupy, których jesteś właścicielem, są tu przez 30 dni. Potem zostają usunięte na zawsze.</p>
+      <p class="rolenote" style="margin-top:4px">Usunięte grupy (których jesteś właścicielem) i wyniki (w grupach, w których jesteś właścicielem lub Mistrzem Gry) są tu przez 30 dni. Potem zostają usunięte na zawsze.</p>
       <p class="h2hnone" id="trashEmpty">Kosz jest pusty.</p>
+      <span class="fl" id="trashGroupsH" hidden>Grupy</span>
       <ul class="trashl" id="trashList"></ul>
+      <span class="fl" id="trashPlaysH" hidden>Wyniki</span>
+      <ul class="trashl" id="trashPlays"></ul>
     </div>
   </div>
 </div>
@@ -295,6 +298,31 @@
         <div class="ferr" id="ngErr2"></div>
         <div class="row2"><button type="button" class="ghost" id="ngmCancel">Anuluj</button><button type="submit" class="ok" id="ngmBtn">Dodaj grę</button></div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= KALENDARZ ================= -->
+<div class="ov" id="calOv" hidden role="dialog" aria-modal="true" aria-label="Kalendarz gier">
+  <div class="ovin">
+    <div class="ovhead"><h2>Kalendarz gier</h2><button class="ovclose" data-close="calOv" aria-label="Zamknij">✕</button></div>
+    <div class="ovscroll" style="border-top:0">
+      <div class="calbar"><button class="ghost calnav" id="calPrev" aria-label="Poprzedni rok">‹</button><b id="calYear"></b><button class="ghost calnav" id="calNext" aria-label="Następny rok">›</button></div>
+      <select id="calPlayer" aria-label="Gracz"></select>
+      <div class="calsum" id="calSum"></div>
+      <div class="calgrid" id="calGrid"></div>
+      <div class="calleg"><span>mniej</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><span>więcej</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= KALENDARZ: DZIEŃ ================= -->
+<div class="ov" id="calDayOv" hidden role="dialog" aria-modal="true" aria-label="Partie z dnia">
+  <div class="ovin">
+    <div class="ovhead"><h2 id="calDayTitle">Dzień</h2><button class="ovclose" data-close="calDayOv" aria-label="Zamknij">✕</button></div>
+    <div class="ovscroll" style="border-top:0">
+      <p class="calsum" id="calDaySum" style="text-align:left"></p>
+      <ul class="res" id="calDayList"></ul>
     </div>
   </div>
 </div>
@@ -591,8 +619,8 @@
         <tr><td><b>Losuj</b></td><td>losowanie gry</td></tr>
         <tr><td><b>Gry</b></td><td>grupy, członkowie, kody zaproszeń, lista gier, rekordy</td></tr>
         <tr><td><b>🔔</b></td><td>aktualności, czyli historia zmian w grupach</td></tr>
-        <tr><td><b>Wyniki</b></td><td>wyniki, ranking, profil gracza, pojedynki</td></tr>
-        <tr><td><b>Więcej</b></td><td>instrukcja, zmiany w wersjach, motyw, kopia zapasowa, kosz, konto</td></tr>
+        <tr><td><b>Wyniki</b></td><td>wyniki, ranking, profil gracza, pojedynki, kalendarz</td></tr>
+        <tr><td><b>Więcej</b></td><td>instrukcja, samouczek, zmiany w wersjach, motyw, kopia zapasowa, kosz, konto</td></tr>
       </table>
       <p>Na dole każdej zakładki widoczny jest stan połączenia i numer zainstalowanej wersji.</p>
       <h4>3.3. Okna i potwierdzenia</h4>
@@ -732,7 +760,7 @@
       <p>Wpisy dotyczące grupy widzą właściciel i Mistrzowie Gry. Wpis o wyniku widzą uczestnicy rozgrywki z kontem i osoba, która wpisała wynik. Wpisów nie można edytować ani usuwać.</p>
 
       <h3>7. Zakładka Wyniki</h3>
-      <p>Zakładka zawiera przycisk <b>👤 Profil gracza</b>, blok <b>Wyniki</b> z rankingiem, przycisk <b>⚔ Pojedynki</b> i blok <b>Ostatnie wyniki</b>. Wszystkie statystyki są liczone z wyników, które widzisz (punkt 7.7).</p>
+      <p>Zakładka zawiera przycisk <b>👤 Profil gracza</b>, blok <b>Wyniki</b> z rankingiem, przyciski <b>⚔ Pojedynki</b> i <b>📅 Kalendarz</b> (punkt 7.9) oraz blok <b>Ostatnie wyniki</b>. Wszystkie statystyki są liczone z wyników, które widzisz (punkt 7.7).</p>
       <h4>7.1. Profil gracza</h4>
       <p>Przycisk <b>👤 Profil gracza</b> otwiera okno ze statystykami gracza. Domyślnie wyświetlany jest Twój profil. Innego gracza wybierzesz na liście u góry okna.</p>
       <p>Pod nazwiskiem widoczne są: data założenia konta (lub informacja <b>Gracz bez konta</b>) oraz daty pierwszej i ostatniej partii. Profil zawiera:</p>
@@ -798,7 +826,7 @@
       <ul>
         <li><b>⤴</b>: udostępnienie wyniku jako obrazka, np. w komunikatorze (punkt 7.8).</li>
         <li><b>✎</b>: edycja wyniku. Po zmianie gry, wersji, daty lub graczy oznaczenia rozegranych gier są aktualizowane automatycznie.</li>
-        <li><b>🗑</b>: usunięcie wyniku po potwierdzeniu. Gra wraca do losowania u uczestników, chyba że ta sama wersja występuje w innym ich wyniku.</li>
+        <li><b>🗑</b>: przeniesienie wyniku do kosza po potwierdzeniu (punkt 8.5). Wynik znika z list i statystyk, a gra wraca do losowania u uczestników, chyba że ta sama wersja występuje w innym ich wyniku. Przez 30 dni wynik można przywrócić.</li>
       </ul>
       <h4>7.6. Wszystkie wyniki</h4>
       <ol>
@@ -817,6 +845,15 @@
         <li>W oknie systemowym wybierz aplikację, np. komunikator lub pocztę, i odbiorcę.</li>
       </ol>
       <p>Obrazek wyniku zawiera nazwę gry, datę i graczy z punktami oraz pucharami. Obrazek pojedynku zawiera wynik, pasek, liczbę wspólnych partii, remisy, najdłuższe serie i bilans w grach. Udostępniać mogą wszyscy członkowie grupy, także gracze.</p>
+
+      <h4>7.9. Kalendarz gier</h4>
+      <p>Przycisk <b>📅 Kalendarz</b> otwiera kalendarz partii z całego roku.</p>
+      <ul>
+        <li>Strzałki <b>‹</b> i <b>›</b> przy roku przełączają lata. Lista nad kalendarzem pozwala pokazać partie jednego gracza.</li>
+        <li>Nad kalendarzem widoczne są: liczba partii w roku, liczba dni z grami i miesiąc z największą liczbą partii.</li>
+        <li>Miesiące są ułożone od najnowszego. Liczba przy nazwie miesiąca to liczba partii. Kolor dnia zależy od liczby partii: im więcej, tym mocniejszy (legenda <b>mniej … więcej</b> pod kalendarzem). Dzisiejszy dzień ma obwódkę.</li>
+        <li>Naciśnięcie dnia otwiera okno z partiami z tego dnia. Można je tam udostępnić, edytować i usunąć.</li>
+      </ul>
 
       <h3>8. Zakładka Więcej</h3>
       <h4>8.1. Instrukcja</h4>
@@ -853,12 +890,12 @@
       <p><b>Kopie na serwerze.</b> Aplikacja raz dziennie, przy pierwszym uruchomieniu danego dnia, sama zapisuje kopię na serwerze. Przechowywane są 3 ostatnie kopie; starsze są usuwane automatycznie. Lista kopii z datą, liczbą grup i wyników znajduje się w oknie <b>Kopia zapasowa</b>. Przycisk <b>↺ Przywróć</b> tworzy z wybranej kopii nowe grupy, tak jak import z pliku. Kopie na serwerze widzi tylko właściciel konta.</p>
 
       <h4>8.5. Kosz</h4>
-      <p>Usunięta grupa nie znika od razu. Trafia do kosza, a dla wszystkich członków przestaje być widoczna. Kosz widzi tylko właściciel grupy. Liczba w nawiasie przy pozycji <b>Kosz</b> to liczba grup w koszu.</p>
+      <p>Usunięte grupy i wyniki nie znikają od razu. Trafiają do kosza i przestają być widoczne dla wszystkich członków grupy. Liczba w nawiasie przy pozycji <b>Kosz</b> to liczba elementów w koszu.</p>
       <ul>
-        <li><b>↺ Przywróć</b>: przywraca grupę razem z grami, wynikami i członkami.</li>
-        <li><b>🗑 Usuń na zawsze</b>: trwale usuwa grupę. Aby potwierdzić, wpisz nazwę grupy.</li>
+        <li><b>Grupy</b> w koszu widzi tylko właściciel grupy. <b>↺ Przywróć</b> przywraca grupę razem z grami, wynikami i członkami. <b>🗑 Usuń na zawsze</b> trwale usuwa grupę; aby potwierdzić, wpisz nazwę grupy.</li>
+        <li><b>Wyniki</b> w koszu widzą właściciel i Mistrzowie Gry grupy. Przy wyniku widoczne są gra, data i gracze. <b>↺ Przywróć</b> przywraca wynik i ponownie oznacza grę jako rozegraną u graczy z tej partii. <b>🗑 Usuń na zawsze</b> trwale usuwa wynik po potwierdzeniu.</li>
       </ul>
-      <p class="note">Uwaga: grupy w koszu są trwale usuwane po 30 dniach. Przy każdej grupie widoczna jest data trwałego usunięcia.</p>
+      <p class="note">Uwaga: grupy i wyniki w koszu są trwale usuwane po 30 dniach. Przy każdym elemencie widoczna jest data trwałego usunięcia.</p>
       <h4>8.6. Wyloguj</h4>
       <p>Wylogowuje z aplikacji po potwierdzeniu.</p>
       <h4>8.7. Usuń konto</h4>

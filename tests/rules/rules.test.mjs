@@ -132,3 +132,9 @@ test("kopie na serwerze: tylko właściciel konta", async () => {
   await assertFails(setDoc(doc(as(OWNER), `backups/${OWNER}/snaps/s1/parts/1`), { t: "A".repeat(300001) }));
   await assertSucceeds(deleteDoc(doc(as(OWNER), `backups/${OWNER}/snaps/s1`)));
 });
+
+test("kosz na wyniki: Mistrz Gry przenosi wynik do kosza, gracz nie", async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), "groups/G/plays/p1"), { viewers: [OWNER, MG, PLAYER] }));
+  await assertFails(updateDoc(doc(as(PLAYER), "groups/G/plays/p1"), { deletedAt: 1, deletedBy: PLAYER }));
+  await assertSucceeds(updateDoc(doc(as(MG), "groups/G/plays/p1"), { deletedAt: 1, deletedBy: MG }));
+});
