@@ -355,6 +355,7 @@
         <label class="rfpl"><span class="fl">Miejsce (opcjonalnie)</span><input type="text" id="rfPlace" list="rfPlaces" maxlength="40" placeholder="np. u Michała" autocomplete="off"></label>
         <label class="rfdu"><span class="fl">Czas gry (min)</span><input type="number" id="rfDur" inputmode="numeric" min="1" max="1440" step="1" placeholder="np. 60"></label>
       </div>
+      <label class="rfnl"><span class="fl">Komentarz (opcjonalnie)</span><input type="text" id="rfNote" maxlength="200" placeholder="np. pierwsza gra Kasi" autocomplete="off"></label>
       <datalist id="rfPlaces"></datalist>
       <span class="fl">Kto wygrywa</span>
       <div class="chips" id="rfMode" style="margin-bottom:0"></div>
@@ -372,8 +373,6 @@
       </form>
       <div id="rfManage"><button type="button" class="link" id="rfManageBtn">Edytuj listę graczy</button>
         <div class="chips" id="rfManageList" hidden style="margin-top:6px"></div></div>
-      <label class="fl" for="rfNote">Komentarz (opcjonalnie)</label>
-      <textarea id="rfNote" maxlength="200" rows="2" placeholder="np. pierwsza gra Kasi, remis po dogrywce"></textarea>
       <div class="preview" id="rfPreview"></div>
       <div class="ferr" id="rfErr"></div>
     </div>
@@ -798,11 +797,11 @@
         <li>Naciśnij <b>+ Dodaj wynik</b> albo, po losowaniu, <b>Wpisz wynik po grze</b>.</li>
         <li>Wybierz grę i datę rozgrywki.</li>
         <li>Opcjonalnie wpisz <b>Miejsce</b> (aplikacja podpowiada miejsca użyte wcześniej i pamięta ostatnie) oraz <b>Czas gry</b> w minutach. Jeśli wynik wpisujesz po naciśnięciu <b>Gramy! ✓</b>, czas jest wpisany automatycznie i można go poprawić.</li>
+        <li>Opcjonalnie wpisz <b>Komentarz</b> do partii (do 200 znaków), np. „pierwsza gra Kasi”.</li>
         <li>W grze z rozszerzeniami zaznacz, w co grano: wersję podstawową albo jedno lub kilka rozszerzeń.</li>
         <li>Wybierz sposób wyłaniania zwycięzcy: <b>Najwięcej pkt</b>, <b>Najmniej pkt</b>, <b>Miejsca</b>, <b>Zwycięzca</b> lub <b>Kooperacja</b>.</li>
         <li>Dodaj graczy z listy albo wpisz imię nowego gracza.</li>
         <li>Wpisz punkty. W trybie <b>Miejsca</b> wybierz przy każdym graczu zajęte miejsce. W trybie <b>Zwycięzca</b> naciśnij przy zwycięzcy <b>Przegrana</b>, aby zmienić na <b>🏆 Wygrana</b>. W kooperacji wybierz <b>Wygrana</b> lub <b>Przegrana</b>.</li>
-        <li>Opcjonalnie wpisz <b>Komentarz</b> do partii (do 200 znaków), np. „pierwsza gra Kasi”.</li>
         <li>Naciśnij <b>Zapisz wynik</b>.</li>
       </ol>
       <ul>

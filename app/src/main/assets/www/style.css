@@ -687,6 +687,7 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .calday{margin-top:10px}
 @media (min-width:600px){ .calgrid{grid-template-columns:1fr 1fr 1fr} }
 .trashit .ti .tw{color:var(--ink);font-size:12px}
-#rfNote{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:var(--radius,3px);border:1px solid var(--line);background:var(--input-bg);color:var(--ink);resize:vertical;min-height:52px}
+.rfnl{display:flex;flex-direction:column;min-width:0}
+.rfnl input{width:100%;box-sizing:border-box}
 .res .rnote{font-size:13px;color:var(--muted);font-style:italic;margin:6px 0 2px;overflow-wrap:anywhere;white-space:pre-wrap}
 .gihist .hp .hn{display:block;font-style:italic;margin-top:2px}
