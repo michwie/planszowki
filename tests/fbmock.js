@@ -64,7 +64,7 @@
     const depth = cpath.split("/").length + 1;
     const run = () => {
       let docs = Object.keys(S.docs).filter(k => k.startsWith(cpath + "/") && k.split("/").length === depth).map(docSnap);
-      filters.forEach(([f, op, v]) => { docs = docs.filter(d => { const x = d.data()[f]; return op === "array-contains" ? (Array.isArray(x) && x.includes(v)) : op === "==" ? x === v : true; }); });
+      filters.forEach(([f, op, v]) => { docs = docs.filter(d => { const x = d.data()[f]; return op === "array-contains" ? (Array.isArray(x) && x.includes(v)) : op === "==" ? x === v : op === ">" ? (x || 0) > v : true; }); });
       if (order) docs.sort((a, b) => (order[1] === "desc" ? -1 : 1) * ((a.data()[order[0]] || 0) - (b.data()[order[0]] || 0)));
       if (lim) docs = docs.slice(0, lim);
       return { docs, size: docs.length, empty: !docs.length, metadata: {fromCache: false, hasPendingWrites: false} };

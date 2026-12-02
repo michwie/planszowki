@@ -443,6 +443,8 @@ def powiekszenie_okladki(c):
     assert not visible(pg, "#imgOv"), "okno okładki się nie zamyka"
     pg.click("#openList"); pg.wait_for_timeout(300)
     pg.click("#allList li.game:has-text('Azul') .gcov"); pg.wait_for_timeout(300)
+    assert docs(pg).get("groups/G1/thumbs/a1", {}).get("img", "").startswith("data:image/jpeg"), "brak miniatury dla starej okładki"
+    assert pg.get_attribute("#imgBig", "src").startswith("data:image/jpeg"), "brak pełnej okładki w powiększeniu"
     assert visible(pg, "#imgOv"), "brak powiększenia na liście gier"
     return pg
 
@@ -793,6 +795,7 @@ def kopia_zawiera_wszystkie_dane(c):
     assert ngames["a1"]["added"] == 1700000000000 and ngames["w1"]["exps"][0]["added"] == 1710000000000
     assert ngames["w1"]["exps"][0].get("off") is True and ngames["a1"]["note"] == "Zasady domowe"
     assert dd.get(ng + "/covers/a1", {}).get("img") == img, "okładka nie wróciła z kopii"
+    assert dd.get(ng + "/thumbs/a1", {}).get("img"), "brak miniatury po imporcie"
     nplays = [v for k, v in dd.items() if k.startswith(ng + "/plays/")]
     assert len(nplays) == 3, len(nplays)
     np2 = [v for v in nplays if v.get("note")][0]
@@ -811,6 +814,37 @@ def okladka_bez_ponownej_kompresji(c):
     fc.value.set_files(f.name); pg.wait_for_timeout(1200)
     img = docs(pg).get("groups/G1/covers/c1", {}).get("img", "")
     assert img == "data:image/jpeg;base64," + base64.b64encode(JPG).decode(), "mały JPEG nie powinien być kompresowany ponownie"
+    assert docs(pg).get("groups/G1/thumbs/c1", {}).get("img"), "brak miniatury nowej okładki"
+    return pg
+
+@test
+def duza_okladka_miniatura_i_pelna(c):
+    # duża okładka: na liście mała miniatura, w powiększeniu pełny obrazek z covers
+    import base64, tempfile
+    pg = c.open(seed())
+    big = pg.evaluate("() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d'); for (let i = 0; i < 60; i++) { x.fillStyle = 'hsl(' + i * 6 + ',70%,50%)'; x.fillRect(i * 20, 0, 20, 900); } return c.toDataURL('image/jpeg', 0.9); }")
+    f = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False); f.write(base64.b64decode(big.split(",", 1)[1])); f.close()
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#allList li.game:has-text('Catan') .xed"); pg.wait_for_timeout(300)
+    with pg.expect_file_chooser() as fc: pg.click("#geCovAdd")
+    fc.value.set_files(f.name); pg.wait_for_timeout(1500)
+    dd = docs(pg)
+    full, th = dd["groups/G1/covers/c1"]["img"], dd["groups/G1/thumbs/c1"]["img"]
+    assert len(th) < 60000 and len(th) < len(full), (len(th), len(full))
+    w = pg.evaluate("s => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = s; })", th)
+    assert max(w) == 240, w
+    pg.reload(); pg.wait_for_selector("#appView:not([hidden])"); pg.wait_for_timeout(500)
+    pg.click("#tabbar .tb[data-view=games]"); pg.wait_for_timeout(300)
+    assert pg.get_attribute("#list li.game:has-text('Catan') .gcov", "src") == th, "lista powinna pokazywać miniaturę"
+    pg.click("#list li.game:has-text('Catan') .gcov"); pg.wait_for_timeout(500)
+    assert pg.get_attribute("#imgBig", "src") == full, "powiększenie powinno pokazywać pełną okładkę"
+    pg.click("#imgOv"); pg.wait_for_timeout(200)
+    # usunięcie okładki usuwa też miniaturę
+    pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#allList li.game:has-text('Catan') .xed"); pg.wait_for_timeout(300)
+    pg.click("#geCovDel"); pg.wait_for_timeout(200); pg.click("#cfYes"); pg.wait_for_timeout(500)
+    dd = docs(pg)
+    assert "groups/G1/covers/c1" not in dd and "groups/G1/thumbs/c1" not in dd, "okładka lub miniatura nie usunięta"
     return pg
 
 @test

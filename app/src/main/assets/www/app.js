@@ -348,16 +348,36 @@
       return g;
     }).sort((a,b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
   }
-  // okładki gier: groups/{gid}/covers/{gameId} = {img: dataUrl} – widzą je właściciel i Mistrzowie Gry
+  // Okładki gier (widzą je właściciel i Mistrzowie Gry):
+  //   groups/{gid}/thumbs/{gameId} = {img} – mała miniatura (THUMB_PX), słuchana na bieżąco i pokazywana na listach,
+  //   groups/{gid}/covers/{gameId} = {img} – pełna okładka (COVER_PX), pobierana dopiero przy powiększeniu.
   function subCovers(gid, attempt){
     if (coverSubs[gid]) return;
-    coverSubs[gid] = gref(gid).collection("covers").onSnapshot(cs => {
-      const m = {}; cs.docs.forEach(d => { if (d.data().img) m[d.id] = d.data().img; });
+    coverSubs[gid] = gref(gid).collection("thumbs").onSnapshot(cs => {
+      const m = {}, at = {}; cs.docs.forEach(d => { if (d.data().img) { m[d.id] = d.data().img; at[d.id] = d.data().updatedAt || 0; } });
       coversBy[gid] = m; renderSoon(); if (ge && !$("ge").hidden) renderGameEdit();
+      if (!cs.metadata.fromCache) makeThumbs(gid, at);
     }, () => {
       delete coverSubs[gid];
       if (attempt < 8) setTimeout(() => { const g = groupById(gid); if (me && g && canEdit(g)) subCovers(gid, attempt + 1); }, 1500 * (attempt + 1));
     });
+  }
+  // Miniatury dla okładek, które ich nie mają (okładki sprzed tej zmiany albo z innego urządzenia ze starszą wersją).
+  // Pobieramy tylko okładki zmienione od ostatniego sprawdzenia, więc zwykle nic się nie ściąga.
+  const thumbBusy = new Set();
+  async function makeThumbs(gid, have){
+    if (thumbBusy.has(gid)) return; thumbBusy.add(gid);
+    const key = "pl-thumbs-" + gid, since = lsGet(key, 0), started = Date.now();
+    try {
+      const col = gref(gid).collection("covers");
+      const cs = await (since ? col.where("updatedAt", ">", since) : col).get();   // pierwszy raz: wszystkie
+      for (const d of cs.docs) {
+        const img = d.data().img;
+        if (typeof img !== "string" || (d.id in have && have[d.id] >= (d.data().updatedAt || 0))) continue;   // aktualna miniatura już jest
+        try { await gref(gid).collection("thumbs").doc(d.id).set({img: await shrinkImage(img, THUMB_PX, THUMB_MAX_CHARS, 0.8), by: me.uid, updatedAt: Date.now()}); } catch(e){}
+      }
+      lsSet(key, started - 60000);
+    } catch(e){} finally { thumbBusy.delete(gid); }
   }
   const coverOf = (gid, gameId) => (coversBy[gid] || {})[gameId] || "";
   function coverImg(gid, gameId, cls){
@@ -365,13 +385,33 @@
     const im = document.createElement("img"); im.className = cls; im.alt = ""; im.decoding = "async"; im.loading = "lazy"; im.src = src;
     return im;
   }
+  // pełna okładka – pobierana na żądanie; kilka ostatnich trzymamy w pamięci
+  const fullCache = new Map();
+  function fullCover(gid, gameId){
+    const k = gid + "/" + gameId;
+    if (fullCache.has(k)) return fullCache.get(k);
+    const pr = gref(gid).collection("covers").doc(gameId).get().then(d => (d.exists && d.data().img) || "").catch(() => "");
+    fullCache.set(k, pr);
+    if (fullCache.size > 8) fullCache.delete(fullCache.keys().next().value);
+    return pr;
+  }
+  // obrazek: najpierw miniatura, po pobraniu podmieniany na pełną okładkę
+  function upgradeCover(im, gid, gameId){
+    if (!im) return im;
+    const thumb = im.src;
+    fullCover(gid, gameId).then(src => { if (src && im.src === thumb) im.src = src; });
+    return im;
+  }
   // powiększona okładka (naciśnięcie miniatury); naciśnięcie w dowolnym miejscu zamyka
-  function showCover(src, name){ $("imgBig").src = src; $("imgCap").textContent = name || ""; openOv("imgOv"); }
+  function showCover(gid, gameId, name){
+    $("imgBig").src = coverOf(gid, gameId); $("imgCap").textContent = name || ""; openOv("imgOv");
+    upgradeCover($("imgBig"), gid, gameId);
+  }
   $("imgOv").onclick = () => closeOv("imgOv");
   // wybór okładki: w aplikacji – galeria lub aparat (Android), w przeglądarce – plik
   function saveCover(g, game, url){
     if (!url) return Promise.resolve();
-    return shrinkImage(url, COVER_PX).then(img => gref(g.id).collection("covers").doc(game.id).set({img, by: me.uid, updatedAt: Date.now()}))
+    return shrinkImage(url, COVER_PX).then(img => writeCover(g.id, game.id, img))
       .then(() => toast("Zapisano okładkę „" + game.name + "”")).catch(e => toast(errMsg(e)));
   }
   function pickCover(g, game){
@@ -383,23 +423,40 @@
   }
   function removeCover(g, game){
     confirmDialog({title: "Usunąć okładkę?", text: "Okładka gry „" + game.name + "” zostanie usunięta.", icon: "🗑", yes: "Usuń", danger: true,
-      onYes: () => gref(g.id).collection("covers").doc(game.id).delete().catch(e => toast(errMsg(e)))});
+      onYes: () => dropCover(g.id, game.id).catch(e => toast(errMsg(e)))});
+  }
+  // zapis pełnej okładki razem z miniaturą (jedna paczka – obie albo żadna)
+  async function writeCover(gid, gameId, img){
+    const th = await shrinkImage(img, THUMB_PX, THUMB_MAX_CHARS, 0.8), now = Date.now(), b = db.batch();
+    b.set(gref(gid).collection("covers").doc(gameId), {img, by: me.uid, updatedAt: now});
+    b.set(gref(gid).collection("thumbs").doc(gameId), {img: th, by: me.uid, updatedAt: now});
+    await b.commit();
+    fullCache.delete(gid + "/" + gameId);
+  }
+  function dropCover(gid, gameId){
+    const b = db.batch();
+    b.delete(gref(gid).collection("covers").doc(gameId)); b.delete(gref(gid).collection("thumbs").doc(gameId));
+    fullCache.delete(gid + "/" + gameId);
+    return b.commit();
   }
   // zmniejszenie zdjęcia do max px (JPEG), żeby okładka zajmowała kilkanaście KB
   // okładka: najwyżej COVER_PX na dłuższym boku, jedna kompresja JPEG (jakość 85, obniżana tylko gdy plik byłby za duży)
   const COVER_PX = 800, COVER_MAX_CHARS = 700000;
-  function shrinkImage(url, max){
+  // miniatura na listy: 240 px wystarcza na największe pole (96 px) przy gęstych ekranach telefonów
+  const THUMB_PX = 240, THUMB_MAX_CHARS = 60000;
+  function shrinkImage(url, max, maxChars, q0){
+    maxChars = maxChars || COVER_MAX_CHARS;
     return new Promise((res, rej) => {
       const im = new Image();
       im.onload = () => {
         const k = Math.min(1, max / Math.max(im.width, im.height));
         // gotowy JPEG o dobrym rozmiarze (np. z części na Androida) – bez ponownej kompresji
-        if (k === 1 && /^data:image\/jpeg;base64,/.test(url) && url.length < COVER_MAX_CHARS) { res(url); return; }
+        if (k === 1 && /^data:image\/jpeg;base64,/.test(url) && url.length < maxChars) { res(url); return; }
         const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
         const ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high";
         ctx.drawImage(im, 0, 0, c.width, c.height);
-        let q = 0.85, out = c.toDataURL("image/jpeg", q);
-        while (out.length >= COVER_MAX_CHARS && q > 0.5) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
+        let q = q0 || 0.85, out = c.toDataURL("image/jpeg", q);
+        while (out.length >= maxChars && q > 0.3) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
         res(out);
       };
       im.onerror = () => rej(new Error("Nie udało się wczytać zdjęcia"));
@@ -891,7 +948,7 @@
     const ps = gamePlays(g.id, game.id);
     $("giTitle").textContent = game.name;
     const body = $("giBody"); body.innerHTML = "";
-    const gc = coverImg(g.id, game.id, "gicover"); if (gc) body.appendChild(gc);
+    const gc = upgradeCover(coverImg(g.id, game.id, "gicover"), g.id, game.id); if (gc) body.appendChild(gc);
     const dl = document.createElement("dl"); dl.className = "gi";
     // etykieta nad wartością; wartość może mieć kilka linii [[nazwa, wartość], ...]
     const row = (k, v) => {
@@ -1030,7 +1087,7 @@
                 '' : '') + '</span>' : '');
     li.querySelector(".gmk").textContent = played ? "✓" : "○";
     const th = coverImg(g.id, game.id, "gcov");
-    if (th) { th.title = "Powiększ okładkę"; th.onclick = e => { e.stopPropagation(); showCover(th.src, game.name); }; li.insertBefore(th, li.querySelector(".gname")); }
+    if (th) { th.title = "Powiększ okładkę"; th.onclick = e => { e.stopPropagation(); showCover(g.id, game.id, game.name); }; li.insertBefore(th, li.querySelector(".gname")); }
     li.querySelector("b").textContent = game.name;
     li.querySelector(".gsub").textContent = isAllOff(game) ? "⊘ wykluczona z losowania" : (variants(game).some(e => isVOff(game, e)) ? "⊘ część wersji wykluczona z losowania" : "");
     if (!ex.length && played) li.querySelector(".gdt").textContent = fmt(myPlayed(g)[game.id]);
@@ -1196,7 +1253,7 @@
   function deleteGame(g, game){
     if (ui.drawn === game.id) ui.drawn = null;
     upd(g.id, {games: FV.arrayRemove(game)}, "Usunięcie gry " + q(game.name), "game-del");
-    if (coverOf(g.id, game.id)) gref(g.id).collection("covers").doc(game.id).delete().catch(() => {});
+    if (coverOf(g.id, game.id)) dropCover(g.id, game.id).catch(() => {});
   }
   function saveGame(g, newGame, logText){
     const games = (g.games || []).map(x => x.id === newGame.id ? newGame : x);
@@ -1732,7 +1789,8 @@
         .concat(await grab(pcol(g.id).where("viewers", "array-contains", me.uid)))
         .concat(await grab(lcol(g.id).where("scope", "==", "group")))
         .concat(await grab(lcol(g.id).where("viewers", "array-contains", me.uid)))
-        .concat(await grab(gref(g.id).collection("covers")));
+        .concat(await grab(gref(g.id).collection("covers")))
+        .concat(await grab(gref(g.id).collection("thumbs")));
       const seen = new Set();
       const uniq = docs.filter(d => !seen.has(d.ref.path) && seen.add(d.ref.path));
       try { await scol(g.id).doc(me.uid).delete(); } catch(e){}
@@ -2657,22 +2715,30 @@
 
   // ================= KOPIA ZAPASOWA / IMPORT =================
   function bkMsg(t, err){ const m = $("bkMsg"); m.textContent = t; m.className = "msg" + (err ? " err" : ""); }
-  function backupText(){
+  // pełne okładki do kopii (na listach trzymamy tylko miniatury)
+  async function fullCovers(gid){
+    try { const cs = await gref(gid).collection("covers").get(); const m = {}; cs.docs.forEach(d => { if (typeof d.data().img === "string") m[d.id] = d.data().img; }); return m; }
+    catch(e){ return {}; }
+  }
+  async function backupText(){
+    const fc = {};
+    for (const g of groups.filter(canEdit)) fc[g.id] = await fullCovers(g.id);
     const data = { v: 2, exportedAt: Date.now(),
       groups: groups.filter(canEdit).map(g => ({ id: g.id, name: g.name,
         games: (g.games || []).map(x => ({id: x.id, name: x.name, note: x.note || undefined, mode: x.mode || undefined, added: x.added || undefined,
           played: isVPlayed(g, x, null), playedAt: myPlayed(g)[x.id] || null, off: !!x.off,
           expansions: exps(x).map(e => ({id: e.id, name: e.name, added: e.added || undefined, played: isVPlayed(g, x, e), playedAt: myPlayed(g)[vkey(x, e)] || null, off: !!e.off}))})),
         // okładki są zapisane osobno (covers/{gameId}) – w kopii trafiają do półki jako {gameId: obrazek}
-        covers: Object.fromEntries(Object.entries(coversBy[g.id] || {}).map(([gid2, c]) => [gid2, typeof c === "string" ? c : (c && c.img)]).filter(([, img]) => typeof img === "string")),
+        covers: fc[g.id] || {},
         history: myHistory(g), players: g.players || [],
         log: (logsBy[g.id] || []).map(e => ({at: e.at, name: e.name, type: e.type, text: e.text, scope: e.scope || "group"})) })),
       plays: allPlays().map(p => Object.assign({}, p)),
       registrations: Object.entries(regs).map(([u, r]) => ({uid: u, name: r.name, at: r.at})) };
     return "PLANSZOWKI-KOPIA " + new Date().toLocaleDateString("pl-PL") + "\n" + JSON.stringify(data);
   }
-  $("bkSave").onclick = () => {
-    const text = backupText();
+  $("bkSave").onclick = async () => {
+    bkMsg("Przygotowuję kopię…");
+    const text = await backupText();
     const d = new Date(), p2 = n => String(n).padStart(2, "0");
     const name = "Planszomat-kopia-" + d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + ".txt";
     if (Android && Android.saveTextFile) {
@@ -2750,7 +2816,7 @@
         for (const [cid, img] of covs) {
           const id2 = String(cid).replace(/[^A-Za-z0-9]/g, "");
           if (!gameIds.has(id2) || typeof img !== "string" || !/^data:image\/jpeg;base64,/.test(img) || img.length >= COVER_MAX_CHARS) continue;
-          try { await gref(gid).collection("covers").doc(id2).set({img, by: me.uid, updatedAt: Date.now()}); } catch(e){}
+          try { await writeCover(gid, id2, img); } catch(e){}
         }
         const oldLog = logOk ? (Array.isArray(og.log) ? og.log : []).filter(e => e && e.text).slice(0, 800) : [];
         try { for (let i = 0; i < oldLog.length; i += 400) {
@@ -3089,7 +3155,7 @@
     const b = db.batch(); parts.docs.forEach(d => b.delete(d.ref)); b.delete(snapCol().doc(sn.id)); await b.commit();
   }
   async function makeSnap(){
-    const text = backupText();
+    const text = await backupText();
     const parts = []; for (let i = 0; i < text.length; i += SNAP_CHUNK) parts.push(text.slice(i, i + SNAP_CHUNK));
     if (!parts.length || parts.length > SNAP_MAX_PARTS) return false;
     const id = String(Date.now()), ref = snapCol().doc(id);

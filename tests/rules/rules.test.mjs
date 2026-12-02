@@ -94,6 +94,13 @@ test("okładki: tylko właściciel i Mistrz Gry, tylko JPEG", async () => {
   await assertFails(setDoc(doc(as(MG), "groups/G/covers/b4"), { img: JPG, by: MG, updatedAt: 2, extra: 1 }));
   await assertSucceeds(setDoc(doc(as(MG), "groups/G/covers/b6"), { img: "data:image/jpeg;base64," + "A".repeat(500000), by: MG, updatedAt: 2 }));
   await assertFails(setDoc(doc(as(MG), "groups/G/covers/b5"), { img: "data:image/jpeg;base64," + "A".repeat(750000), by: MG, updatedAt: 2 }));
+  // miniatury: te same uprawnienia, limit 60 000 znaków
+  await assertSucceeds(setDoc(doc(as(MG), "groups/G/thumbs/b1"), { img: JPG, by: MG, updatedAt: 2 }));
+  await assertSucceeds(getDoc(doc(as(MG), "groups/G/thumbs/b1")));
+  await assertFails(getDoc(doc(as(PLAYER), "groups/G/thumbs/b1")));
+  await assertFails(setDoc(doc(as(PLAYER), "groups/G/thumbs/b2"), { img: JPG, by: PLAYER, updatedAt: 2 }));
+  await assertFails(setDoc(doc(as(MG), "groups/G/thumbs/b3"), { img: "data:image/jpeg;base64," + "A".repeat(60000), by: MG, updatedAt: 2 }));
+  await assertSucceeds(deleteDoc(doc(as(MG), "groups/G/thumbs/b1")));
 });
 
 test("ustawienia konta widzi i zmienia tylko właściciel konta", async () => {
