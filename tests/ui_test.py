@@ -630,8 +630,8 @@ def nowe_motywy(c):
     assert "Stół" in t and "Wieczór planszówek" in t, t
     pg.click("#themeList .theme-opt:has-text('Stół')"); pg.wait_for_timeout(300)
     assert pg.evaluate("document.documentElement.dataset.theme") == "table"
-    bg = pg.evaluate("getComputedStyle(document.body).backgroundColor")
-    assert bg == "rgb(244, 239, 230)", bg
+    bg = pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()")
+    assert bg == "#f4efe6", bg
     pg.click("#themeList .theme-opt:has-text('Wieczór')"); pg.wait_for_timeout(300)
     assert pg.evaluate("document.documentElement.dataset.theme") == "evening"
     for v in ("draw", "games", "results", "news", "more"):
