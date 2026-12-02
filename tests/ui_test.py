@@ -422,7 +422,7 @@ def nowa_grupa_w_oknie_z_unikalna_nazwa(c):
     pg.click("#ngBtn"); pg.wait_for_timeout(200)
     assert "nazwę" in pg.inner_text("#ngErr"), "pusta nazwa powinna być odrzucona"
     pg.fill("#ngName", " dom "); pg.click("#ngBtn"); pg.wait_for_timeout(200)
-    assert "już grupę" in pg.inner_text("#ngErr") and n() == before, "powtórzona nazwa powinna być odrzucona"
+    assert "już półkę" in pg.inner_text("#ngErr") and n() == before, "powtórzona nazwa powinna być odrzucona"
     pg.fill("#ngName", "Klub planszówkowy"); pg.click("#ngBtn"); pg.wait_for_timeout(800)
     assert n() == before + 1 and not visible(pg, "#ngOv"), "grupa nie została utworzona"
     assert any(v.get("name") == "Klub planszówkowy" for k, v in docs(pg).items() if k.startswith("groups/") and k.count("/") == 1)
@@ -593,7 +593,7 @@ def nowa_gra_z_punktowaniem(c):
     pg.fill("#ngGame", "Wsiąść do pociągu"); pg.click("#ngmBtn"); pg.wait_for_timeout(200)
     assert "punktowania" in pg.inner_text("#ngErr2"), "gra bez punktowania nie powinna się dodać"
     pg.fill("#ngGame", "azul"); pg.click("#ngModes .chip:has-text('Najwięcej')"); pg.click("#ngmBtn"); pg.wait_for_timeout(200)
-    assert "już w grupie" in pg.inner_text("#ngErr2"), "powtórzona nazwa powinna być odrzucona"
+    assert "już na półce" in pg.inner_text("#ngErr2"), "powtórzona nazwa powinna być odrzucona"
     pg.fill("#ngGame", "Wsiąść do pociągu"); pg.click("#ngModes .chip:has-text('Miejsca')"); pg.click("#ngmBtn"); pg.wait_for_timeout(600)
     g = [x for x in docs(pg)["groups/G1/shelf/main"]["games"] if x["name"] == "Wsiąść do pociągu"]
     assert g and g[0].get("mode") == "place", g

@@ -48,14 +48,14 @@
   const pcol = gid => gref(gid).collection("plays");
   const lcol = gid => gref(gid).collection("log");
   const scol = gid => gref(gid).collection("userState");
-  // "Szafa" grupy: gry, gracze bez konta i kody zaproszeń – widzą ją tylko właściciel i edytorzy
+  // "Szafa" półki: gry, gracze bez konta i kody zaproszeń – widzą ją tylko właściciel i edytorzy
   const sref = gid => gref(gid).collection("shelf").doc("main");
-  const gdoc = g => g.shelf ? sref(g.id) : gref(g.id);   // gdzie leżą gry i gracze danej grupy   // prywatny stan gracza: rozegrane gry i historia
+  const gdoc = g => g.shelf ? sref(g.id) : gref(g.id);   // gdzie leżą gry i gracze danej półki   // prywatny stan gracza: rozegrane gry i historia
 
   // ---------- stan ----------
   let me = null;                 // {uid, name}
-  let groups = [];               // [{id, ...dane}] – dokument grupy połączony z szafą
-  let groupDocs = [];            // surowe dokumenty grup
+  let groups = [];               // [{id, ...dane}] – dokument półki połączony z szafą
+  let groupDocs = [];            // surowe dokumenty półek
   const shelfBy = {};            // gid -> szafa (gry, gracze, kody)
   const shelfSubs = {};
   const coversBy = {};           // gid -> {gameId: dataUrl}  (okładki gier)
@@ -85,7 +85,7 @@
   const variants = game => [null].concat(exps(game));
   const vlabel = (game, exp) => game.name + (exp ? " + " + exp.name : (exps(game).length ? " (wersja podstawowa)" : ""));
   const isVPlayed = (g, game, exp) => !!myPlayed(g)[vkey(game, exp)];
-  // wykluczenie z losowania (wspólne dla grupy): game.off – wersja podstawowa, exp.off – rozszerzenie
+  // wykluczenie z losowania (wspólne dla półki): game.off – wersja podstawowa, exp.off – rozszerzenie
   const isVOff = (game, exp) => !!(exp ? exp.off : game.off);
   const isAllOff = game => variants(game).every(e => isVOff(game, e));
   // gra "rozegrana" (przekreślona) = rozegrane wszystkie jej warianty
@@ -323,10 +323,10 @@
     checkUpdate();
   }
 
-  // Grupa = dokument grupy (nazwa, członkowie) + szafa (gry, gracze, kody) dla właściciela i edytorów.
-  // Starsze grupy trzymały gry w dokumencie grupy – wtedy bierzemy je stamtąd, a właściciel przenosi je do szafy.
+  // Półka = dokument półki (nazwa, członkowie) + szafa (gry, gracze, kody) dla właściciela i edytorów.
+  // Starsze półki trzymały gry w dokumencie półki – wtedy bierzemy je stamtąd, a właściciel przenosi je do szafy.
   const TRASH_DAYS = 30;
-  let trashed = [];   // grupy w koszu (tylko właściciel)
+  let trashed = [];   // półki w koszu (tylko właściciel)
   function mergeGroups(){
     trashed = groupDocs.filter(d => d.deletedAt && (d.members || {})[me.uid] === "owner").sort((a, b) => b.deletedAt - a.deletedAt);
     groups = groupDocs.filter(d => !d.deletedAt).map(d => {
@@ -405,7 +405,7 @@
       if (attempt < 8) setTimeout(() => { const g = groupById(gid); if (me && g && canEdit(g)) subShelf(gid, attempt + 1); }, 1500 * (attempt + 1));
     });
   }
-  // Jednorazowo (właściciel): przeniesienie gier, graczy i kodu z dokumentu grupy do szafy + osobny kod dla graczy
+  // Jednorazowo (właściciel): przeniesienie gier, graczy i kodu z dokumentu półki do szafy + osobny kod dla graczy
   const migrated = new Set();
   async function migrateShelf(g){
     if (migrated.has(g.id)) return; migrated.add(g.id);
@@ -424,7 +424,7 @@
     } catch(e){ migrated.delete(g.id); }
   }
 
-  // Wyniki grupy. Nowo utworzona grupa może jeszcze nie istnieć na serwerze, gdy zaczynamy
+  // Wyniki półki. Nowo utworzona półka może jeszcze nie istnieć na serwerze, gdy zaczynamy
   // słuchać jej wyników – serwer wtedy odmawia, więc ponawiamy po chwili.
   // Wyniki: widzę tylko te, w których jestem wśród "viewers" (gracze z kontem + osoba wpisująca).
   function subPlays(gid, attempt){
@@ -444,7 +444,7 @@
       if (attempt < 8) setTimeout(() => { if (me && groupById(gid)) subPlays(gid, attempt + 1); }, 1500 * (attempt + 1));
     });
   }
-  // Change Log: wpisy całej grupy + wpisy prywatne, w których jestem
+  // Change Log: wpisy całej półki + wpisy prywatne, w których jestem
   function subLog(gid, attempt){
     if (logSubs[gid]) return;
     const part = {};
@@ -461,7 +461,7 @@
     unsubs.push(lcol(gid).where("viewers", "array-contains", me.uid).onSnapshot(ls => { part.p = ls.docs.map(d => Object.assign({}, d.data(), {id: d.id, groupId: gid})); merge(); }, onErr));
     logSubs[gid] = () => unsubs.forEach(u => u());
   }
-  // Mój prywatny stan w grupie
+  // Mój prywatny stan na półce
   function subState(gid, attempt){
     if (stateSubs[gid]) return;
     const ref = scol(gid).doc(me.uid);
@@ -575,17 +575,17 @@
           b.set(sref(ref.id), shelf);
           b.set(db.collection("invites").doc(editorCode), {groupId: ref.id, role: "editor", createdBy: me.uid, createdAt: Date.now()});
           b.set(db.collection("invites").doc(playerCode), {groupId: ref.id, role: "player", createdBy: me.uid, createdAt: Date.now()});
-          log(ref.id, "group", "Utworzenie grupy " + q(name));
+          log(ref.id, "group", "Utworzenie półki " + q(name));
         });
         return ref.id;
       }
       catch(e){ if (!String(e.code).includes("permission-denied")) { toast(errMsg(e)); return null; } }
     }
-    toast("Nie udało się utworzyć grupy"); return null;
+    toast("Nie udało się utworzyć półki"); return null;
   }
 
   // ================= LOSOWANIE =================
-  // zapisana pula może zawierać grupy, których już nie ma (np. po usunięciu grupy) – takie pomijamy
+  // zapisana pula może zawierać półki, których już nie ma (np. po usunięciu półki) – takie pomijamy
   function inPool(g){ if (!canEdit(g)) return false; const p = ui.pool.filter(id => groups.some(x => x.id === id && canEdit(x))); return !p.length || p.includes(g.id); }
   function poolGames(){
     const out = [];
@@ -740,14 +740,14 @@
   // ================= RENDER =================
   function renderPool(){
     const el = $("pool");
-    const dg = groups.filter(canEdit);   // losujemy tylko z grup, których gry widzisz
+    const dg = groups.filter(canEdit);   // losujemy tylko z półek, których gry widzisz
     if (dg.length < 2) { el.innerHTML = ""; el.hidden = true; return; }
     el.hidden = false;
     ui.pool = ui.pool.filter(id => dg.some(g => g.id === id));
     if (ui.pool.length === dg.length) ui.pool = [];
     el.innerHTML = "";
     const all = document.createElement("button");
-    all.className = "chip" + (!ui.pool.length ? " on" : ""); all.textContent = "Wszystkie grupy";
+    all.className = "chip" + (!ui.pool.length ? " on" : ""); all.textContent = "Wszystkie półki";
     all.onclick = () => { if (spinning) return; ui.pool = []; ui.drawn = null; lsSet("pl-pool", ui.pool); render(); };
     el.appendChild(all);
     dg.forEach(g => {
@@ -789,14 +789,14 @@
       stage.querySelector(".name").textContent = vlabel(jp.game, findExp(jp.game, ui.justPlayed.exp));
       if (jp.game.note) stage.insertBefore(noteBox(jp.game.note), stage.querySelector(".stagebtn"));
       stage.querySelector(".stagebtn").onclick = () => openResult(jp.game.id, jp.group.id, null, ui.justPlayed.exp);
-    } else if (!groups.length) stage.innerHTML = '<div class="hint">Utwórz grupę albo dołącz do grupy znajomych.</div>';
-    else if (!groups.some(canEdit)) stage.innerHTML = '<div class="hint">Jesteś graczem w swoich grupach – gry losuje właściciel lub Mistrz Gry. Swoje wyniki zobaczysz w zakładce Wyniki.</div>';
-    else if (!pool.length) stage.innerHTML = poolGames().length ? '<div class="hint">Wszystkie gry z wybranych grup są wykluczone z losowania (⊘ w zakładce Gry).</div>' : '<div class="hint">Dodaj gry w zakładce Gry, a potem losuj.</div>';
+    } else if (!groups.length) stage.innerHTML = '<div class="hint">Utwórz półkę albo dołącz do półki znajomych.</div>';
+    else if (!groups.some(canEdit)) stage.innerHTML = '<div class="hint">Jesteś graczem w swoich półkach – gry losuje właściciel lub Mistrz Gry. Swoje wyniki zobaczysz w zakładce Wyniki.</div>';
+    else if (!pool.length) stage.innerHTML = poolGames().length ? '<div class="hint">Wszystkie gry z wybranych półek są wykluczone z losowania (⊘ w zakładce Gry).</div>' : '<div class="hint">Dodaj gry w zakładce Gry, a potem losuj.</div>';
     else if (!left) stage.innerHTML = '<div class="hint">Cała pula rozegrana. Misja zakończona.</div>';
     else stage.innerHTML = '<div class="hint">oczekuję na polecenie…</div>';
     const btn = $("drawBtn");
     if (!left && pool.length) { btn.textContent = "Zacznij nowy cykl"; btn.disabled = false;
-      btn.onclick = () => confirmDialog({title: "Zacząć nowy cykl?", text: "Wszystkie gry z wybranych grup wrócą do Twojego losowania. Wyniki zostaną bez zmian.", icon: "↺", yes: "Zacznij", onYes: resetPool}); }
+      btn.onclick = () => confirmDialog({title: "Zacząć nowy cykl?", text: "Wszystkie gry z wybranych półek wrócą do Twojego losowania. Wyniki zostaną bez zmian.", icon: "↺", yes: "Zacznij", onYes: resetPool}); }
     else { btn.textContent = "Losuj grę"; btn.disabled = !left || spinning; btn.onclick = () => draw(); }
     btn.hidden = !!drawn && !spinning;
     $("afterDraw").hidden = !(drawn && !spinning);
@@ -832,7 +832,7 @@
     const max = Math.max(...arr.map(x => x.w));
     return {names: arr.filter(x => x.w === max).map(x => x.n).sort(cmp), wins: max};
   }
-  // ekran startowy: najczęściej i najrzadziej grana gra (wybrane grupy, także partie bez losowania)
+  // ekran startowy: najczęściej i najrzadziej grana gra (wybrane półki, także partie bez losowania)
   function renderDrawStats(){
     const el = $("drawStats");
     const rows = poolGames().map(x => { const ps = gamePlays(x.group.id, x.game.id); return {x, n: ps.length, last: ps.reduce((m, p) => Math.max(m, p.at), 0)}; });
@@ -885,7 +885,7 @@
       else dd.textContent = v;
       dl.append(dt, dd);
     };
-    if (groups.length > 1) row("Grupa", g.name);
+    if (groups.length > 1) row("Półka", g.name);
     const ad = addedAt(g, game);
     row("Data dodania gry", ad ? fmt(ad) : "brak danych");
     if (exps(game).length) row("Data dodania rozszerzeń", exps(game).map(e => { const ea = expAddedAt(g, game, e); return [e.name, ea ? fmt(ea) : "brak danych"]; }));
@@ -946,7 +946,7 @@
   function renderGroup(){
     const tabs = $("tabs"); tabs.innerHTML = "";
     if (ui.tab >= groups.length) ui.tab = Math.max(0, groups.length - 1);
-    // grupy jako kafelki zawijane do kolejnych linii – pełne nazwy zawsze widoczne
+    // półki jako kafelki zawijane do kolejnych linii – pełne nazwy zawsze widoczne
     groups.forEach((g, i) => {
       const b = document.createElement("button");
       b.className = "gtab" + (ui.tab === i ? " on" : "");
@@ -959,8 +959,8 @@
     // akcje w osobnym rzędzie
     const acts = $("groupActs"); acts.innerHTML = "";
     const add = document.createElement("button");
-    add.className = "gact addg"; add.textContent = "+ Nowa grupa"; add.onclick = addGroup;
-    add.disabled = groups.length >= MAX_GROUPS; if (add.disabled) add.title = "Osiągnięto limit grup";
+    add.className = "gact addg"; add.textContent = "+ Nowa półka"; add.onclick = addGroup;
+    add.disabled = groups.length >= MAX_GROUPS; if (add.disabled) add.title = "Osiągnięto limit półek";
     acts.appendChild(add);
     const jn = document.createElement("button");
     jn.className = "gact joing"; jn.textContent = "⇥ Dołącz kodem"; jn.onclick = openJoin;
@@ -975,13 +975,13 @@
     gn.readOnly = !edit;
     const rn = $("roleNote");
     rn.hidden = edit;
-    if (!edit) rn.innerHTML = "Jesteś <b>graczem</b> w tej grupie – nie widzisz jej gier. Widzisz wyniki rozgrywek, w których grasz (zakładka Wyniki). Gry i wyniki dodają właściciel i Mistrzowie Gry.";
+    if (!edit) rn.innerHTML = "Jesteś <b>graczem</b> na tej półce – nie widzisz jej gier. Widzisz wyniki rozgrywek, w których grasz (zakładka Wyniki). Gry i wyniki dodają właściciel i Mistrzowie Gry.";
     $("gamesCard").hidden = !edit;
     if (!edit) { $("list").innerHTML = ""; $("tools").innerHTML = ""; return; }
 
     const list = $("list"); list.innerHTML = "";
     const games = (g.games || []).slice().sort((a,b) => cmp(a.name, b.name));
-    if (!games.length) list.innerHTML = '<li class="empty">Brak gier w tej grupie.</li>';
+    if (!games.length) list.innerHTML = '<li class="empty">Brak gier na tej półce.</li>';
     games.forEach(game => list.appendChild(gameRow(g, game, false)));
     const allV = games.reduce((a, x) => a + variants(x).length, 0);
     const doneV = games.reduce((a, x) => a + variants(x).filter(e => isVPlayed(g, x, e)).length, 0);
@@ -991,8 +991,8 @@
       const s = document.createElement("span"); s.textContent = "Rozegrane: " + doneV + " / " + allV + (allV > games.length ? " wersji" : ""); tools.appendChild(s);
       if (playedN) {
         const r = document.createElement("button"); r.className = "link"; r.textContent = "Wyzeruj moje rozegrane";
-        r.onclick = () => confirmDialog({title: "Wyzerować rozegrane?", text: "Wszystkie gry z grupy „" + g.name + "” wrócą do Twojego losowania. Wyniki zostaną bez zmian.", icon: "↺", yes: "Wyzeruj",
-          onYes: () => { resetMine([g], "Wyzerowanie rozegranych w grupie – wszystkie gry wróciły do puli"); toast("Wyzerowano: " + g.name); }});
+        r.onclick = () => confirmDialog({title: "Wyzerować rozegrane?", text: "Wszystkie gry z półki „" + g.name + "” wrócą do Twojego losowania. Wyniki zostaną bez zmian.", icon: "↺", yes: "Wyzeruj",
+          onYes: () => { resetMine([g], "Wyzerowanie rozegranych na półce – wszystkie gry wróciły do puli"); toast("Wyzerowano: " + g.name); }});
         tools.appendChild(r);
       }
     }
@@ -1053,7 +1053,7 @@
     }
     return li;
   }
-  // wykluczenie / przywrócenie wersji gry (null = wersja podstawowa) w losowaniu – wspólne dla całej grupy
+  // wykluczenie / przywrócenie wersji gry (null = wersja podstawowa) w losowaniu – wspólne dla całej półki
   function setOff(g, game, list, off){
     const ids = new Set(list.map(e => e ? e.id : null));
     const flag = o => { const c = Object.assign({}, o); if (off) c.off = true; else delete c.off; return c; };
@@ -1064,7 +1064,7 @@
     saveGame(g, ng, (off ? "Wykluczenie z losowania: " : "Przywrócenie do losowania: ") + q(what));
     toast(off ? "Wykluczono z losowania" : "Przywrócono do losowania");
   }
-  // zmiana jednej gry (np. lista rozszerzeń) – zapis całej listy gier grupy
+  // zmiana jednej gry (np. lista rozszerzeń) – zapis całej listy gier półki
   // ===== okno edycji gry: okładka, nazwa, wersje (wykluczenie z losowania), rozszerzenia, usunięcie gry.
   // Zapisz zapisuje nazwę, rozszerzenia i wykluczenia naraz, Anuluj porzuca. Okładka i usunięcie gry działają od razu.
   let ge = null;
@@ -1103,7 +1103,7 @@
     const mb = $("geMove"); mb.innerHTML = "";
     targets.forEach(o => {
       const c = document.createElement("button"); c.type = "button"; c.className = "gebtn gemv"; c.textContent = "⇄ " + o.name;
-      c.onclick = () => confirmDialog({title: "Przenieść grę?", text: "„" + game.name + "” zostanie przeniesiona z grupy „" + g.name + "” do grupy „" + o.name + "”. Niezapisane zmiany w tym oknie przepadną.", icon: "⇄", yes: "Przenieś",
+      c.onclick = () => confirmDialog({title: "Przenieść grę?", text: "„" + game.name + "” zostanie przeniesiona z półki „" + g.name + "” na półkę „" + o.name + "”. Niezapisane zmiany w tym oknie przepadną.", icon: "⇄", yes: "Przenieś",
         onYes: () => { ge = null; closeOv("ge"); moveGame(g, game, o); }});
       mb.appendChild(c);
     });
@@ -1137,7 +1137,7 @@
   $("geDelGame").onclick = () => {
     const f = findGame(ge.gameId, ge.gid); if (!f) return;
     const g = f.group, game = f.game;
-    confirmDialog({title: "Usunąć grę?", text: "„" + game.name + "” zniknie z grupy „" + g.name + "”" + (exps(game).length ? " razem z rozszerzeniami" : "") + ". Zapisane wyniki zostaną.", icon: "🗑", yes: "Usuń", danger: true,
+    confirmDialog({title: "Usunąć grę?", text: "„" + game.name + "” zniknie z półki „" + g.name + "”" + (exps(game).length ? " razem z rozszerzeniami" : "") + ". Zapisane wyniki zostaną.", icon: "🗑", yes: "Usuń", danger: true,
       onYes: () => { ge = null; closeOv("ge"); deleteGame(g, game); }});
   };
   $("geSave").onclick = () => {
@@ -1195,8 +1195,8 @@
       if (Object.keys(mine).length) extra(b => stateSet(b, to.id, me.uid, {played: mine}));
       b.update(gdoc(from), {games: FV.arrayRemove(game), updatedAt: Date.now()});
       b.update(gdoc(to), p);
-      log(from.id, "game-move", "Przeniesienie gry " + q(game.name) + " do grupy " + q(to.name));
-      log(to.id, "game-move", "Przeniesienie gry " + q(game.name) + " z grupy " + q(from.name));
+      log(from.id, "game-move", "Przeniesienie gry " + q(game.name) + " do półki " + q(to.name));
+      log(to.id, "game-move", "Przeniesienie gry " + q(game.name) + " z półki " + q(from.name));
     }); toast("Przeniesiono do: " + to.name); } catch(e){ toast(errMsg(e)); }
   }
   function renderHist(){
@@ -1225,8 +1225,8 @@
     renderAllRes();
   }
 
-  // ---------- zdarzenia: gry i grupy ----------
-  // ----- okno „Nowa gra”: nazwa, grupa i sposób punktowania (wymagany) -----
+  // ---------- zdarzenia: gry i półki ----------
+  // ----- okno „Nowa gra”: nazwa, półka i sposób punktowania (wymagany) -----
   let ngMode = "";
   function openNewGame(){
     const eg = groups.filter(canEdit); if (!eg.length) return;
@@ -1247,12 +1247,12 @@
     const name = $("ngGame").value.trim().replace(/\s+/g, " ");
     const g = groupById($("ngGroup").value);
     if (name.length < 2) { $("ngErr2").textContent = "Wpisz nazwę gry (co najmniej 2 znaki)."; return; }
-    if (!g || !canEdit(g)) { $("ngErr2").textContent = "Wybierz grupę."; return; }
-    if ((g.games || []).some(x => x.name.toLowerCase() === name.toLowerCase())) { $("ngErr2").textContent = "Ta gra jest już w grupie „" + g.name + "”."; return; }
+    if (!g || !canEdit(g)) { $("ngErr2").textContent = "Wybierz półkę."; return; }
+    if ((g.games || []).some(x => x.name.toLowerCase() === name.toLowerCase())) { $("ngErr2").textContent = "Ta gra jest już na półce „" + g.name + "”."; return; }
     if (!ngMode) { $("ngErr2").textContent = "Wybierz sposób punktowania."; return; }
     upd(g.id, {games: FV.arrayUnion({id: uid(), name: name.slice(0, 80), mode: ngMode, added: Date.now()})}, "Dodanie gry " + q(name), "game-add");
     closeOv("ngmOv");
-    toast("Dodano „" + name + "”" + (groups.filter(canEdit).length > 1 ? " do grupy „" + g.name + "”" : ""));
+    toast("Dodano „" + name + "”" + (groups.filter(canEdit).length > 1 ? " na półkę „" + g.name + "”" : ""));
   });
   $("ngmCancel").onclick = () => closeOv("ngmOv");
   $("openNewGame").onclick = openNewGame;
@@ -1261,15 +1261,15 @@
     const g = groups[ui.tab]; if (!g || !canEdit(g)) return;
     const v = e.target.value.trim();
     clearTimeout(nameTimer);
-    if (v && isOwner(g) && ownNameTaken(v, g.id)) { nameTimer = setTimeout(() => toast("Masz już grupę o nazwie „" + v + "”"), 600); return; }
-    if (v) nameTimer = setTimeout(() => upd(g.id, {name: v.slice(0, 40)}, "Zmiana nazwy grupy na " + q(v.slice(0, 40)), "group"), 1200);
+    if (v && isOwner(g) && ownNameTaken(v, g.id)) { nameTimer = setTimeout(() => toast("Masz już półkę o nazwie „" + v + "”"), 600); return; }
+    if (v) nameTimer = setTimeout(() => upd(g.id, {name: v.slice(0, 40)}, "Zmiana nazwy półki na " + q(v.slice(0, 40)), "group"), 1200);
   });
   $("groupName").addEventListener("blur", () => renderGroup());
-  // nazwy własnych grup (także w koszu) muszą być unikalne
+  // nazwy własnych półek (także w koszu) muszą być unikalne
   const grpName = x => String(x || "").trim().replace(/\s+/g, " ").toLowerCase();
   const ownNameTaken = (name, exceptId) => groupDocs.some(d => d.id !== exceptId && (d.members || {})[me.uid] === "owner" && grpName(d.name) === grpName(name));
   function uniqueName(base){
-    let n = String(base || "Grupa").slice(0, 40), i = 1;
+    let n = String(base || "Półka").slice(0, 40), i = 1;
     while (ownNameTaken(n)) { i++; n = (String(base).slice(0, 30) + " (kopia" + (i > 2 ? " " + (i - 1) : "") + ")"); }
     return n;
   }
@@ -1281,15 +1281,15 @@
   $("ngForm").addEventListener("submit", async e => {
     e.preventDefault();
     const name = $("ngName").value.trim().replace(/\s+/g, " ");
-    if (name.length < 2) { $("ngErr").textContent = "Wpisz nazwę grupy (co najmniej 2 znaki)."; return; }
-    if (ownNameTaken(name)) { $("ngErr").textContent = "Masz już grupę o tej nazwie (sprawdź też Więcej › Kosz)."; return; }
-    if (groups.length >= MAX_GROUPS) { $("ngErr").textContent = "Osiągnięto limit grup."; return; }
+    if (name.length < 2) { $("ngErr").textContent = "Wpisz nazwę półki (co najmniej 2 znaki)."; return; }
+    if (ownNameTaken(name)) { $("ngErr").textContent = "Masz już półkę o tej nazwie (sprawdź też Więcej › Kosz)."; return; }
+    if (groups.length >= MAX_GROUPS) { $("ngErr").textContent = "Osiągnięto limit półek."; return; }
     $("ngBtn").disabled = true;
     const id = await createGroup(name.slice(0, 40));
     $("ngBtn").disabled = false;
     if (!id) return;
     closeOv("ngOv");
-    toast("Utworzono grupę „" + name + "”");
+    toast("Utworzono półkę „" + name + "”");
     setTimeout(() => { const i = groups.findIndex(g => g.id === id); if (i >= 0) { ui.tab = i; renderGroup(); } }, 400);
   });
   $("ngCancel").onclick = () => closeOv("ngOv");
@@ -1331,7 +1331,7 @@
   $("openDelAcc").onclick = () => {
     $("daPass").value = ""; $("daErr").textContent = ""; daArmed = false; $("daBtn").textContent = "Usuń moje konto"; $("daBtn").classList.remove("armed");
     const owned = groups.filter(isOwner);
-    $("daOwned").textContent = owned.length ? "Twoje grupy, które zostaną usunięte: " + owned.map(g => "„" + g.name + "”").join(", ") + "." : "";
+    $("daOwned").textContent = owned.length ? "Twoje półki, które zostaną usunięte: " + owned.map(g => "„" + g.name + "”").join(", ") + "." : "";
     openOv("da");
   };
   let daArmed = false;
@@ -1339,7 +1339,7 @@
     const pass = $("daPass").value;
     if (!pass) { $("daErr").textContent = "Wpisz hasło."; return; }
     const btn = $("daBtn");
-    if (!daArmed) { confirmDialog({title: "Usunąć konto na zawsze?", text: "Tego nie da się cofnąć. Grupy, których jesteś właścicielem, zostaną usunięte razem z grami i wynikami.", icon: "⚠", yes: "Usuń konto", danger: true, onYes: () => { daArmed = true; btn.click(); }}); return; }
+    if (!daArmed) { confirmDialog({title: "Usunąć konto na zawsze?", text: "Tego nie da się cofnąć. Półki, których jesteś właścicielem, zostaną usunięte razem z grami i wynikami.", icon: "⚠", yes: "Usuń konto", danger: true, onYes: () => { daArmed = true; btn.click(); }}); return; }
     btn.disabled = true; btn.textContent = "Usuwanie…"; $("daErr").textContent = "";
     const user = auth.currentUser;
     try {
@@ -1353,7 +1353,7 @@
       for (const d of trashed.slice()) { try { await purgeGroup(d, true); } catch(e){} }
       for (const g of groups.slice()) {
         if (isOwner(g)) { await deleteGroup(g, true); continue; }
-        // usuń mnie z wyników tej grupy
+        // usuń mnie z wyników tej półki
         for (const pl of (playsBy[g.id] || []).concat(trashPlaysBy[g.id] || [])) {
           const scores = (pl.scores || []).filter(x => x.uid !== uidMe);
           const viewers = (pl.viewers || []).filter(u => u !== uidMe);
@@ -1405,7 +1405,7 @@
   let ovFilter = "all";
   function renderAll(){
     const eg = groups.filter(canEdit);
-    // dodawanie gry: do której grupy (domyślnie filtrowana grupa albo grupa wybrana w zakładce Gry)
+    // dodawanie gry: do której półki (domyślnie filtrowana półka albo półka wybrana w zakładce Gry)
     $("openNewGame").hidden = !eg.length;
     const fEl = $("ovFilter"); fEl.innerHTML = ""; fEl.hidden = eg.length < 2;
     if (eg.length < 2) ovFilter = "all";
@@ -1435,11 +1435,11 @@
   $("openList").onclick = () => { ovFilter = "all"; $("ovSearch").value = ""; renderAll(); openOv("ov"); };
   $("ovSearch").addEventListener("input", renderAll);
 
-  // ================= GRUPA: członkowie, kod =================
+  // ================= PÓŁKA: członkowie, kod =================
   let gmGid = null, gmArmed = null;
   $("openGm").onclick = () => { const g = groups[ui.tab]; if (!g) return; gmGid = g.id; gmArmed = null; renderGm(); openOv("gm"); };
   const ROLE_PL = {owner: "właściciel", editor: "Mistrz Gry", player: "gracz"};
-  // imię osoby z konta: zawsze imię i nazwisko podane przy rejestracji (zapis w grupie tylko awaryjnie)
+  // imię osoby z konta: zawsze imię i nazwisko podane przy rejestracji (zapis na półce tylko awaryjnie)
   function uname(g, u){ return (regs[u] && regs[u].name) || ((g && g.memberNames) || {})[u] || "?"; }
   function renderGm(){
     const g = groupById(gmGid);
@@ -1451,8 +1451,8 @@
     add('<span class="fl">Twoja rola</span><p class="rolenote"><span class="role ' + role(g) + '">' + ROLE_PL[role(g)] + '</span></p>');
     if (canEdit(g)) {
       // dwa kody: dla edytora (widzi gry, wpisuje wyniki) i dla gracza (tylko bierze udział w rozgrywkach)
-      [["editor", "Kod dla Mistrza Gry", "Mistrz Gry widzi gry grupy, dodaje i usuwa gry oraz wpisuje wyniki."],
-       ["player", "Kod dla gracza", "Gracz nie widzi gier grupy – bierze udział w rozgrywkach i widzi swoje wyniki."]].forEach(([r, label, note]) => {
+      [["editor", "Kod dla Mistrza Gry", "Mistrz Gry widzi gry półki, dodaje i usuwa gry oraz wpisuje wyniki."],
+       ["player", "Kod dla gracza", "Gracz nie widzi gier półki – bierze udział w rozgrywkach i widzi swoje wyniki."]].forEach(([r, label, note]) => {
         const code = g.shelf ? (r === "editor" ? g.editorCode : g.playerCode) : (r === "player" ? g.inviteCode : "");
         const wrap = document.createElement("div"); wrap.className = "codebox";
         wrap.innerHTML = '<span class="fl"></span><div class="code"></div>' +
@@ -1461,7 +1461,7 @@
         wrap.querySelector(".fl").textContent = label;
         wrap.querySelector(".code").textContent = code || "—";
         wrap.querySelector(".rolenote").textContent = note;
-        const shareText = "Dołącz do grupy „" + g.name + "” w aplikacji Planszomat jako " + (r === "editor" ? "Mistrz Gry" : "gracz") + ". Kod: " + code;
+        const shareText = "Dołącz do półki „" + g.name + "” w aplikacji Planszomat jako " + (r === "editor" ? "Mistrz Gry" : "gracz") + ". Kod: " + code;
         wrap.querySelector(".cp").onclick = async () => {
           if (!code) return;
           if (Android && Android.copy) { Android.copy(code); toast("Skopiowano kod"); return; }
@@ -1475,13 +1475,13 @@
         };
         if (isOwner(g) && g.shelf) {
           const nb = document.createElement("button"); nb.className = "link"; nb.textContent = "Nowy kod (stary przestanie działać)";
-          nb.onclick = () => confirmDialog({title: "Wygenerować nowy kod?", text: "Obecny " + label.toLowerCase() + " przestanie działać. Osoby, które już dołączyły, zostaną w grupie.", icon: "⟳", yes: "Nowy kod", onYes: () => regenCode(g, r)}); wrap.appendChild(nb);
+          nb.onclick = () => confirmDialog({title: "Wygenerować nowy kod?", text: "Obecny " + label.toLowerCase() + " przestanie działać. Osoby, które już dołączyły, zostaną na półce.", icon: "⟳", yes: "Nowy kod", onYes: () => regenCode(g, r)}); wrap.appendChild(nb);
         }
         body.appendChild(wrap);
       });
-      if (!g.shelf) add('<p class="rolenote">Trwa przygotowanie kodów – właściciel grupy musi raz otworzyć aplikację w nowej wersji.</p>');
+      if (!g.shelf) add('<p class="rolenote">Trwa przygotowanie kodów – właściciel półki musi raz otworzyć aplikację w nowej wersji.</p>');
     } else {
-      add('<p class="rolenote">Jesteś <b>graczem</b> w tej grupie: nie widzisz jej gier, ale widzisz wyniki rozgrywek, w których grasz.</p>');
+      add('<p class="rolenote">Jesteś <b>graczem</b> na tej półce: nie widzisz jej gier, ale widzisz wyniki rozgrywek, w których grasz.</p>');
     }
     add('<span class="fl">Członkowie (' + (g.memberIds || []).length + ')</span><div id="gmMembers"></div>');
     const box = $("gmMembers");
@@ -1495,15 +1495,15 @@
         if (isOwner(g) && r !== "owner") {
           const sel = document.createElement("select");
           sel.setAttribute("aria-label", "Rola");
-          sel.innerHTML = '<option value="player">gracz</option><option value="editor">Mistrz Gry</option><option value="__remove">usuń z grupy</option>';
+          sel.innerHTML = '<option value="player">gracz</option><option value="editor">Mistrz Gry</option><option value="__remove">usuń z półki</option>';
           sel.value = r;
           sel.onchange = async () => {
             if (sel.value === "__remove") {
               sel.value = r;
-              confirmDialog({title: "Usunąć z grupy?", text: uname(g, u) + " przestanie widzieć grupę „" + g.name + "”.", icon: "⚠", yes: "Usuń", danger: true, onYes: async () => {
+              confirmDialog({title: "Usunąć z półki?", text: uname(g, u) + " przestanie widzieć półkę „" + g.name + "”.", icon: "⚠", yes: "Usuń", danger: true, onYes: async () => {
               const ok = await upd(g.id, {["members." + u]: FV.delete(), memberIds: FV.arrayRemove(u), ["memberNames." + u]: FV.delete()},
-                "Usunięcie z grupy: " + uname(g, u), "member");
-              if (ok) toast("Usunięto z grupy");
+                "Usunięcie z półki: " + uname(g, u), "member");
+              if (ok) toast("Usunięto z półki");
               }});
             } else await upd(g.id, {["members." + u]: sel.value}, "Zmiana roli: " + uname(g, u) + " → " + ROLE_PL[sel.value], "member");
           };
@@ -1518,29 +1518,29 @@
       add('<button class="danger" id="gmDelete"></button>');
       const n = (g.games || []).length;
       const d = $("gmDelete");
-      d.textContent = "Usuń grupę";
-      d.onclick = () => confirmDialog({title: "Przenieść grupę do kosza?", icon: "🗑", yes: "Do kosza", danger: true, typeName: g.name,
-        text: "Grupa „" + g.name + "”" + (n ? " razem z " + gier(n).replace(/^(\d+) gry$/, "$1 grami").replace(/^(\d+) gier$/, "$1 grami").replace(/^1 grę$/, "1 grą") : "") + " i wynikami zniknie dla wszystkich członków. Przez " + TRASH_DAYS + " dni możesz ją przywrócić w Więcej › Kosz.",
+      d.textContent = "Usuń półkę";
+      d.onclick = () => confirmDialog({title: "Przenieść półkę do kosza?", icon: "🗑", yes: "Do kosza", danger: true, typeName: g.name,
+        text: "Półka „" + g.name + "”" + (n ? " razem z " + gier(n).replace(/^(\d+) gry$/, "$1 grami").replace(/^(\d+) gier$/, "$1 grami").replace(/^1 grę$/, "1 grą") : "") + " i wynikami zniknie dla wszystkich członków. Przez " + TRASH_DAYS + " dni możesz ją przywrócić w Więcej › Kosz.",
         onYes: () => trashGroup(g)});
     } else {
       add('<button class="danger" id="gmLeave"></button>');
       const l = $("gmLeave");
-      l.textContent = "Opuść grupę";
-      l.onclick = () => confirmDialog({title: "Opuścić grupę?", text: "Przestaniesz widzieć grupę „" + g.name + "”. Wrócić możesz tylko z nowym kodem zaproszenia.", icon: "⇥", yes: "Opuść", danger: true, onYes: async () => {
-        try { await lcol(g.id).doc().set(logEntry("member", "Opuszczenie grupy")); } catch(e){}
+      l.textContent = "Opuść półkę";
+      l.onclick = () => confirmDialog({title: "Opuścić półkę?", text: "Przestaniesz widzieć półkę „" + g.name + "”. Wrócić możesz tylko z nowym kodem zaproszenia.", icon: "⇥", yes: "Opuść", danger: true, onYes: async () => {
+        try { await lcol(g.id).doc().set(logEntry("member", "Opuszczenie półki")); } catch(e){}
         const ok = await upd(g.id, {["members." + me.uid]: FV.delete(), memberIds: FV.arrayRemove(me.uid), ["memberNames." + me.uid]: FV.delete()});
-        if (ok) { closeOv("gm"); toast("Opuszczono grupę: " + g.name); }
+        if (ok) { closeOv("gm"); toast("Opuszczono półkę: " + g.name); }
       }});
     }
   }
   // ---------- gracze bez konta: połączenie z kontem ----------
   let gmMerge = null;   // {name, uid, armed}
   const normName = t => String(t || "").trim().toLocaleLowerCase("pl");
-  // wyniki tej grupy (widoczne dla mnie), w których gracz występuje tylko z imienia
+  // wyniki tej półki (widoczne dla mnie), w których gracz występuje tylko z imienia
   const playsWithName = (gid, name) => (playsBy[gid] || []).filter(pl => (pl.scores || []).some(sc => !sc.uid && sc.p === name));
   function renderMergeSection(g, add){
     add('<span class="fl">Gracze bez konta (' + g.players.length + ')</span><div id="gmPlayers"></div>' +
-        '<p class="rolenote" style="margin-top:6px">Gdy gracz wpisywany z imienia założy konto i dołączy do grupy, połącz go z kontem – jego dotychczasowe wyniki przejdą na konto.</p>');
+        '<p class="rolenote" style="margin-top:6px">Gdy gracz wpisywany z imienia założy konto i dołączy do półki, połącz go z kontem – jego dotychczasowe wyniki przejdą na konto.</p>');
     const box = $("gmPlayers");
     const accs = (g.memberIds || []).map(u => [u, uname(g, u)]).sort((a,b) => cmp(a[1], b[1]));
     g.players.slice().sort(cmp).forEach(name => {
@@ -1600,7 +1600,7 @@
     } catch(e){ toast(errMsg(e)); }
     renderGm(); renderResults();
   }
-  // podpowiedź: nowa osoba w grupie ma takie samo imię jak gracz bez konta
+  // podpowiedź: nowa osoba na półce ma takie samo imię jak gracz bez konta
   function mergeSuggestion(){
     for (const g of groups) {
       if (!canEdit(g) || !(g.players || []).length) continue;
@@ -1620,7 +1620,7 @@
     if (!s) { el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
     el.innerHTML = '<p></p><div class="row2"><button class="ghost mno">Nie</button><button class="ok myes">Połącz</button></div>';
-    el.querySelector("p").textContent = "Czy " + s.full + " to gracz „" + s.name + "” z wyników" + (groups.length > 1 ? " w grupie „" + s.g.name + "”" : "") + "? Po połączeniu dotychczasowe wyniki przejdą na konto.";
+    el.querySelector("p").textContent = "Czy " + s.full + " to gracz „" + s.name + "” z wyników" + (groups.length > 1 ? " na półce „" + s.g.name + "”" : "") + "? Po połączeniu dotychczasowe wyniki przejdą na konto.";
     el.querySelector(".mno").onclick = () => { lsSet("pl-nomerge-" + s.g.id + "-" + normName(s.name) + "-" + s.u, true); renderMergeHint(); };
     el.querySelector(".myes").onclick = () => mergePlayer(s.g, s.name, s.u);
   }
@@ -1639,19 +1639,19 @@
     toast("Nie udało się wygenerować kodu");
   }
   async function trashGroup(g){
-    const ok = await upd(g.id, {deletedAt: Date.now(), deletedBy: me.uid}, "Przeniesienie grupy do kosza", "group");
-    if (ok) { closeOv("gm"); ui.tab = 0; toast("Grupa „" + g.name + "” jest w koszu"); }
+    const ok = await upd(g.id, {deletedAt: Date.now(), deletedBy: me.uid}, "Przeniesienie półki do kosza", "group");
+    if (ok) { closeOv("gm"); ui.tab = 0; toast("Półka „" + g.name + "” jest w koszu"); }
   }
   async function restoreGroup(d){
     try {
       await commitB((b, log) => {
         b.update(gref(d.id), {deletedAt: FV.delete(), deletedBy: FV.delete(), updatedAt: Date.now()});
-        log(d.id, "group", "Przywrócenie grupy z kosza");
+        log(d.id, "group", "Przywrócenie półki z kosza");
       });
-      toast("Przywrócono grupę „" + d.name + "”");
+      toast("Przywrócono półkę „" + d.name + "”");
     } catch(e){ toast(errMsg(e)); }
   }
-  // trwałe usunięcie grupy z kosza (kody zaproszeń trzeba doczytać, bo szafa grupy w koszu nie jest śledzona)
+  // trwałe usunięcie półki z kosza (kody zaproszeń trzeba doczytać, bo szafa półki w koszu nie jest śledzona)
   async function purgeGroup(d, silent){
     let sh = {};
     try { const x = await sref(d.id).get(); if (x.exists) sh = x.data(); } catch(e){}
@@ -1689,16 +1689,16 @@
       li.querySelector("b").textContent = d.name;
       li.querySelector("span").textContent = "w koszu od " + fmt(d.deletedAt) + " · trwałe usunięcie " + fmt(until);
       li.querySelector(".trest").onclick = () => restoreGroup(d);
-      li.querySelector(".tdel").onclick = () => confirmDialog({title: "Usunąć grupę na zawsze?", icon: "⚠", yes: "Usuń na zawsze", danger: true, typeName: d.name,
-        text: "Grupa „" + d.name + "” razem z grami, wynikami i aktualnościami zostanie trwale usunięta. Tego nie da się cofnąć.",
-        onYes: () => purgeGroup(d).then(() => toast("Usunięto grupę na zawsze"))});
+      li.querySelector(".tdel").onclick = () => confirmDialog({title: "Usunąć półkę na zawsze?", icon: "⚠", yes: "Usuń na zawsze", danger: true, typeName: d.name,
+        text: "Półka „" + d.name + "” razem z grami, wynikami i aktualnościami zostanie trwale usunięta. Tego nie da się cofnąć.",
+        onYes: () => purgeGroup(d).then(() => toast("Usunięto półkę na zawsze"))});
       ul.appendChild(li);
     });
   }
   $("openTrash").onclick = () => { renderTrash(); openOv("trashOv"); };
   async function deleteGroup(g, silent){
     try {
-      // usuwamy to, co wolno nam odczytać: widoczne wyniki, wpisy grupy i własne wpisy prywatne, swój stan
+      // usuwamy to, co wolno nam odczytać: widoczne wyniki, wpisy półki i własne wpisy prywatne, swój stan
       const grab = async q => { try { return (await q.get()).docs; } catch(e){ return []; } };
       const docs = []
         .concat(await grab(pcol(g.id).where("viewers", "array-contains", me.uid)))
@@ -1716,7 +1716,7 @@
       if (g.shelf) b.delete(sref(g.id));
       b.delete(gref(g.id));
       await b.commit();
-      if (!silent) { closeOv("gm"); ui.tab = 0; toast("Usunięto grupę: " + g.name); }
+      if (!silent) { closeOv("gm"); ui.tab = 0; toast("Usunięto półkę: " + g.name); }
     } catch(e){ if (silent) throw e; toast(errMsg(e)); }
   }
 
@@ -1730,10 +1730,10 @@
       const inv = await db.collection("invites").doc(code).get();
       if (!inv.exists) { $("jnErr").textContent = "Nie ma takiego kodu. Sprawdź, czy jest aktualny."; return; }
       const gid = inv.data().groupId, r = inv.data().role === "editor" ? "editor" : "player";
-      if (groupById(gid)) { $("jnErr").textContent = "Już należysz do tej grupy."; return; }
+      if (groupById(gid)) { $("jnErr").textContent = "Już należysz do tej półki."; return; }
       await gref(gid).update({["members." + me.uid]: r, memberIds: FV.arrayUnion(me.uid), ["memberNames." + me.uid]: me.name, joinCode: code});
-      lcol(gid).doc().set(logEntry("member", "Dołączenie do grupy (kodem zaproszenia)")).catch(() => {});
-      closeOv("jn"); toast(r === "editor" ? "Dołączono do grupy jako Mistrz Gry!" : "Dołączono do grupy jako gracz – zobaczysz wyniki, w których grasz.");
+      lcol(gid).doc().set(logEntry("member", "Dołączenie do półki (kodem zaproszenia)")).catch(() => {});
+      closeOv("jn"); toast(r === "editor" ? "Dołączono do półki jako Mistrz Gry!" : "Dołączono do półki jako gracz – zobaczysz wyniki, w których grasz.");
     } catch(e){ $("jnErr").textContent = String(e.code).includes("permission-denied") ? "Ten kod jest już nieaktualny – poproś o nowy." : errMsg(e); }
     finally { $("jnBtn").disabled = false; }
   };
@@ -1978,10 +1978,10 @@
       } else {
         b.set(pcol(gid).doc(playId), play);
       }
-      // wpisane imiona trafiają na listę graczy grupy
+      // wpisane imiona trafiają na listę graczy półki
       const newNames = chosen.filter(k => k.startsWith("n:")).map(k => k.slice(2)).filter(p => !(g.players || []).includes(p));
       if (newNames.length) b.update(gdoc(g), {players: FV.arrayUnion(...newNames), updatedAt: Date.now()});
-      // gra (wybrane wersje) rozegrana dla każdego gracza z kontem, który jest w tej grupie (w jego prywatnym stanie).
+      // gra (wybrane wersje) rozegrana dla każdego gracza z kontem, który jest na tej półce (w jego prywatnym stanie).
       // Przy edycji: to, co zniknęło z wyniku (gracz, rozszerzenie, gra, data), wraca do losowania, a to, co doszło – jest oznaczane.
       const newU = accountUids.filter(u => (g.memberIds || []).includes(u));
       const newIds = selExps.length ? selExps.map(e => e.id) : [null];
@@ -2020,7 +2020,7 @@
     const rfEl = $("rankFilter"); rfEl.innerHTML = "";
     if (ui.rankGroup !== "all" && !groupById(ui.rankGroup)) ui.rankGroup = "all";
     rfEl.hidden = groups.length < 2 || !plays.length;
-    [{id:"all", name:"Wszystkie grupy"}].concat(groups.map(g => ({id:g.id, name:g.name}))).forEach(o => {
+    [{id:"all", name:"Wszystkie półki"}].concat(groups.map(g => ({id:g.id, name:g.name}))).forEach(o => {
       const b = document.createElement("button");
       b.className = "chip" + (ui.rankGroup === o.id ? " on" : ""); b.textContent = o.name;
       b.onclick = () => { ui.rankGroup = o.id; renderResults(); };
@@ -2050,7 +2050,7 @@
     $("rankNote").hidden = !byPct || !shown.length;
     $("rankNote").textContent = "Kolejność według procentu wygranych. Miejsca zajmują gracze z co najmniej " + RANK_MIN + " partiami; pozostali są niżej, wyszarzeni.";
     const t = $("rank");
-    if (!shown.length) t.innerHTML = '<tr><td class="empty" style="text-align:center;border:0">' + (plays.length ? "Brak wyników w tej grupie." : "Brak wyników. Dodaj pierwszy po rozgrywce.") + '</td></tr>';
+    if (!shown.length) t.innerHTML = '<tr><td class="empty" style="text-align:center;border:0">' + (plays.length ? "Brak wyników na tej półce." : "Brak wyników. Dodaj pierwszy po rozgrywce.") + '</td></tr>';
     else {
       // miejsca: ten sam wynik = to samo miejsce; przy „%” gracze poniżej progu nie mają miejsca
       let place = 0;
@@ -2137,10 +2137,10 @@
     if ($("ar").hidden) return;
     const acc = accounts();
     const plays = allPlays();
-    // grupy
+    // półki
     const ge = $("arGroups"); ge.innerHTML = ""; ge.hidden = groups.length < 2;
     if (arF.group !== "all" && !groupById(arF.group)) arF.group = "all";
-    [{id: "all", name: "Wszystkie grupy"}].concat(groups.map(g => ({id: g.id, name: g.name}))).forEach(o => {
+    [{id: "all", name: "Wszystkie półki"}].concat(groups.map(g => ({id: g.id, name: g.name}))).forEach(o => {
       const b = document.createElement("button"); b.className = "chip" + (arF.group === o.id ? " on" : ""); b.textContent = o.name;
       b.onclick = () => { arF.group = o.id; arF.limit = 50; renderAllRes(); }; ge.appendChild(b);
     });
@@ -2665,7 +2665,7 @@
     const nPlays = Array.isArray(data.plays) ? data.plays.length : 0;
     const btn = $("bkImport");
     if (!importArmed) {
-      confirmDialog({title: "Zaimportować kopię?", text: "Powstanie " + plural(data.groups.length, "nowa grupa", "nowe grupy", "nowych grup") + " (" + plural(nGames, "gra", "gry", "gier") + ", " + plural(nPlays, "wynik", "wyniki", "wyników") + "). Istniejące grupy zostaną bez zmian.", icon: "⛁", yes: "Importuj",
+      confirmDialog({title: "Zaimportować kopię?", text: "Powstanie " + plural(data.groups.length, "nowa półka", "nowe półki", "nowych półek") + " (" + plural(nGames, "gra", "gry", "gier") + ", " + plural(nPlays, "wynik", "wyniki", "wyników") + "). Istniejące półki zostaną bez zmian.", icon: "⛁", yes: "Importuj",
         onYes: () => { importArmed = true; runImport(); }});
       return;
     }
@@ -2690,7 +2690,7 @@
           if (ex.length) gm.exps = ex;
           return gm;
         });
-        const gname = uniqueName(String(og.name || "Grupa").slice(0, 40));
+        const gname = uniqueName(String(og.name || "Półka").slice(0, 40));
         const histSrc = Array.isArray(og.history) ? og.history : (Array.isArray(data.history) ? data.history.filter(h => h.group === og.name) : []);
         const history = histSrc.filter(h => h && h.id && h.name).map(h => ({id: String(h.id), name: String(h.name), at: Number(h.at) || Date.now()})).slice(0, 50);
         const players = (Array.isArray(og.players) ? og.players : (Array.isArray(data.players) ? data.players : [])).map(p => String(p).slice(0, 30));
@@ -2729,7 +2729,7 @@
         await b.commit();
       }
       bkRaw = "";
-      bkMsg("Zaimportowano: " + plural(data.groups.length, "grupa", "grupy", "grup") + ", " + plural(nGames, "gra", "gry", "gier") + ", " + plural(plays.length, "wynik", "wyniki", "wyników") + ".");
+      bkMsg("Zaimportowano: " + plural(data.groups.length, "półka", "półki", "półek") + ", " + plural(nGames, "gra", "gry", "gier") + ", " + plural(plays.length, "wynik", "wyniki", "wyników") + ".");
     } catch(e){ bkMsg("Import przerwany: " + errMsg(e), true); }
     finally { btn.disabled = false; }
   };
@@ -2903,10 +2903,10 @@
     {title: "Witaj w Planszomacie!", text: "Pokażę Ci w kilku krokach, jak działa aplikacja. W każdej chwili możesz pominąć samouczek."},
     {view: "home", el: "#drawStats", title: "Ekran startowy", text: "Po uruchomieniu widzisz najczęściej i najrzadziej graną grę. Naciśnij tytuł, aby zobaczyć szczegóły gry."},
     {el: "#tabbar", title: "Pasek zakładek", text: "Na dole przełączasz zakładki: Losuj, Gry, Aktualności (dzwonek), Wyniki i Więcej."},
-    {view: "draw", el: "#pool", title: "Z których grup losować", text: "Jeśli należysz do kilku grup, wybierz, z których ma być losowana gra."},
+    {view: "draw", el: "#pool", title: "Z których półek losować", text: "Jeśli należysz do kilku półek, wybierz, z których ma być losowana gra."},
     {view: "draw", el: "#drawBtn", title: "Losowanie", text: "Naciśnij „Losuj grę”. Potem „Gramy! ✓”, aby przyjąć grę, albo „Losuj inną”. Po partii wpisz wynik – dopiero wtedy gra wypada z losowania."},
-    {view: "games", el: "#groupActs", title: "Grupy", text: "„+ Nowa grupa” tworzy wspólną kolekcję gier. „⇥ Dołącz kodem” dołącza Cię do grupy znajomych."},
-    {view: "games", el: "#tabs", title: "Twoje grupy", text: "Tu wybierasz grupę. Pod listą jest nazwa grupy i przycisk ⚙ z członkami, rolami i kodami zaproszeń."},
+    {view: "games", el: "#groupActs", title: "Półki", text: "„+ Nowa półka” tworzy wspólną kolekcję gier. „⇥ Dołącz kodem” dołącza Cię do półki znajomych."},
+    {view: "games", el: "#tabs", title: "Twoje półki", text: "Tu wybierasz półkę. Pod listą jest nazwa półki i przycisk ⚙ z członkami, rolami i kodami zaproszeń."},
     {view: "games", el: "#openRec", title: "Rekordy w grach", text: "Najlepsze i najsłabsze wyniki, średnia punktów i kto najczęściej wygrywa w każdej grze."},
     {view: "games", el: "#openList", title: "Lista gier", text: "Tu dodajesz gry przyciskiem „+ Nowa gra” – z nazwą i sposobem punktowania. Przy każdej grze: ⓘ informacje i historia partii, ✎ edycja – punktowanie, okładka, notatka, rozszerzenia i wykluczanie z losowania."},
     {view: "games", el: "#tabbar .tbbell", title: "Aktualności", text: "Kto, kiedy i co zmienił. Gdy ktoś doda coś nowego, dzwonek świeci na czerwono."},
@@ -2916,7 +2916,7 @@
     {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie i wyniki w poszczególnych grach."},
     {view: "results", el: "#openCal", title: "Kalendarz gier", text: "Kalendarz całego roku: im więcej partii danego dnia, tym mocniejszy kolor. Naciśnij dzień, aby zobaczyć jego partie."},
     {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 przenosi do kosza."},
-    {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi grupami i wynikami oraz ustawienia konta."},
+    {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi półkami i wynikami oraz ustawienia konta."},
     {view: "more", el: "#openTour", title: "To wszystko!", text: "Samouczek uruchomisz ponownie tutaj. Szczegóły znajdziesz w Instrukcji. Miłej gry!"}
   ];
   let tourI = -1, tourSteps = [];
@@ -3016,7 +3016,7 @@
   }
 
   // ================= KOPIE NA SERWERZE =================
-  // Przy uruchomieniu (najwyżej raz dziennie) kopia grup trafia do backups/{uid}/snaps; trzymamy 3 ostatnie.
+  // Przy uruchomieniu (najwyżej raz dziennie) kopia półek trafia do backups/{uid}/snaps; trzymamy 3 ostatnie.
   // Kopia jest dzielona na części (dokument Firestore ma limit 1 MB).
   const SNAP_KEEP = 3, SNAP_CHUNK = 300000;
   let snapTimer = null, snapList = [];
@@ -3075,7 +3075,7 @@
       const li = document.createElement("li"); li.className = "trashit";
       li.innerHTML = '<div class="ti"><b></b><span></span></div><div class="gebtns"><button type="button" class="gebtn srest">↺ Przywróć</button></div>';
       li.querySelector("b").textContent = fmtDT(sn.at);
-      li.querySelector("span").textContent = plural(sn.groups || 0, "grupa", "grupy", "grup") + " · " + plural(sn.plays || 0, "wynik", "wyniki", "wyników");
+      li.querySelector("span").textContent = plural(sn.groups || 0, "półka", "półki", "półek") + " · " + plural(sn.plays || 0, "wynik", "wyniki", "wyników");
       li.querySelector(".srest").onclick = async () => {
         bkMsg("Wczytuję kopię…");
         try {

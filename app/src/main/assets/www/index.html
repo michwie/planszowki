@@ -94,17 +94,17 @@
   <!-- ===== zakładka: Gry ===== -->
   <div class="view" id="v-games" hidden>
   <section class="card">
-    <h2>Zarządzanie grupą</h2>
+    <h2>Zarządzanie półką</h2>
     <div class="gacts" id="groupActs"></div>
     <div class="gtabs" id="tabs"></div>
     <div id="groupBox">
       <div class="grouphead">
-        <input type="text" id="groupName" maxlength="40" aria-label="Nazwa grupy">
+        <input type="text" id="groupName" maxlength="40" aria-label="Nazwa półki">
         <button class="gearb" id="openGm" title="Członkowie i zaproszenie" aria-label="Członkowie i zaproszenie">⚙</button>
       </div>
       <p class="rolenote" id="roleNote" hidden></p>
     </div>
-    <div id="noGroups" class="empty" hidden>Nie masz jeszcze żadnej grupy. Utwórz ją przyciskiem „+ Nowa grupa” albo dołącz do grupy znajomych przyciskiem „⇥ Dołącz kodem”.</div>
+    <div id="noGroups" class="empty" hidden>Nie masz jeszcze żadnej półki. Utwórz ją przyciskiem „+ Nowa półka” albo dołącz do półki znajomych przyciskiem „⇥ Dołącz kodem”.</div>
   </section>
   <button class="listbtn h2hopen" id="openRec" hidden>🏅 Rekordy w grach</button>
   <section class="card" id="gamesCard">
@@ -213,7 +213,7 @@
       <ul class="geexps" id="geExps"></ul>
       <form class="add" id="geAdd"><input type="text" id="geNew" maxlength="60" placeholder="nowe rozszerzenie…" autocomplete="off" aria-label="Nowe rozszerzenie"><button type="submit" aria-label="Dodaj rozszerzenie">+</button></form>
       <div class="ferr" id="geErr"></div>
-      <div id="geMoveBox" hidden><span class="fl">Przenieś do innej grupy</span><div class="gemove" id="geMove"></div></div>
+      <div id="geMoveBox" hidden><span class="fl">Przenieś do innej półki</span><div class="gemove" id="geMove"></div></div>
       <button type="button" class="gebtn gedelgame" id="geDelGame">🗑 Usuń grę</button>
     </div>
     <div class="row2" style="margin-top:10px"><button class="ghost" id="geCancel">Anuluj</button><button class="ok" id="geSave">✓ Zapisz</button></div>
@@ -247,9 +247,9 @@
   <div class="ovin">
     <div class="ovhead"><h2>Kosz</h2><button class="ovclose" data-close="trashOv" aria-label="Zamknij">✕</button></div>
     <div class="ovscroll" style="border-top:0">
-      <p class="rolenote" style="margin-top:4px">Usunięte grupy (których jesteś właścicielem) i wyniki (w grupach, w których jesteś właścicielem lub Mistrzem Gry) są tu przez 30 dni. Potem zostają usunięte na zawsze.</p>
+      <p class="rolenote" style="margin-top:4px">Usunięte półki (których jesteś właścicielem) i wyniki (na półkach, w których jesteś właścicielem lub Mistrzem Gry) są tu przez 30 dni. Potem zostają usunięte na zawsze.</p>
       <p class="h2hnone" id="trashEmpty">Kosz jest pusty.</p>
-      <span class="fl" id="trashGroupsH" hidden>Grupy</span>
+      <span class="fl" id="trashGroupsH" hidden>Półki</span>
       <ul class="trashl" id="trashList"></ul>
       <span class="fl" id="trashPlaysH" hidden>Wyniki</span>
       <ul class="trashl" id="trashPlays"></ul>
@@ -257,21 +257,21 @@
   </div>
 </div>
 
-<!-- ================= NOWA GRUPA ================= -->
-<div class="ov" id="ngOv" hidden role="dialog" aria-modal="true" aria-label="Nowa grupa">
+<!-- ================= NOWA PÓŁKA ================= -->
+<div class="ov" id="ngOv" hidden role="dialog" aria-modal="true" aria-label="Nowa półka">
   <div class="ovin">
-    <div class="ovhead"><h2>Nowa grupa</h2><button class="ovclose" data-close="ngOv" aria-label="Zamknij">✕</button></div>
+    <div class="ovhead"><h2>Nowa półka</h2><button class="ovclose" data-close="ngOv" aria-label="Zamknij">✕</button></div>
     <div class="ovscroll" style="border-top:0">
       <form id="ngForm">
         <div class="nginfo">
-          <p><b>Grupa</b> to wspólna kolekcja gier dla osób, które grają razem, np. rodziny, paczki znajomych albo klubu. Ma własną listę gier, wyniki, ranking i członków zapraszanych kodem.</p>
-          <p>Nową grupę utwórz tylko wtedy, gdy chcesz prowadzić osobną kolekcję z innymi osobami. Jeśli chcesz dołączyć do istniejącej grupy, zamknij to okno i użyj przycisku <b>⇥ Dołącz kodem</b>.</p>
+          <p><b>Półka</b> to wspólna kolekcja gier dla osób, które grają razem, np. rodziny, paczki znajomych albo klubu. Ma własną listę gier, wyniki, ranking i członków zapraszanych kodem.</p>
+          <p>Nową półkę utwórz tylko wtedy, gdy chcesz prowadzić osobną kolekcję z innymi osobami. Jeśli chcesz dołączyć do istniejącej półki, zamknij to okno i użyj przycisku <b>⇥ Dołącz kodem</b>.</p>
         </div>
-        <label class="fl" for="ngName">Nazwa grupy</label>
+        <label class="fl" for="ngName">Nazwa półki</label>
         <input type="text" id="ngName" maxlength="40" autocomplete="off" placeholder="np. Dom, Klub, Wyjazd">
-        <p class="rolenote" style="margin-top:8px">Zostaniesz właścicielem grupy. Gry i członków dodasz po jej utworzeniu.</p>
+        <p class="rolenote" style="margin-top:8px">Zostaniesz właścicielem półki. Gry i członków dodasz po jej utworzeniu.</p>
         <div class="ferr" id="ngErr"></div>
-        <div class="row2"><button type="button" class="ghost" id="ngCancel">Anuluj</button><button type="submit" class="ok" id="ngBtn">Utwórz grupę</button></div>
+        <div class="row2"><button type="button" class="ghost" id="ngCancel">Anuluj</button><button type="submit" class="ok" id="ngBtn">Utwórz półkę</button></div>
       </form>
     </div>
   </div>
@@ -290,7 +290,7 @@
       <form id="ngmForm">
         <label class="fl" for="ngGame">Nazwa gry</label>
         <input type="text" id="ngGame" maxlength="80" autocomplete="off" placeholder="np. Azul">
-        <div id="ngGroupBox"><label class="fl" for="ngGroup">Grupa</label><select id="ngGroup"></select></div>
+        <div id="ngGroupBox"><label class="fl" for="ngGroup">Półka</label><select id="ngGroup"></select></div>
         <span class="fl">Sposób punktowania</span>
         <div class="chips" id="ngModes" style="margin-bottom:0"></div>
         <p class="rolenote" id="ngModeInfo" style="margin-top:6px"></p>
@@ -379,20 +379,20 @@
   </div>
 </div>
 
-<!-- ================= GRUPA: CZŁONKOWIE I ZAPROSZENIE ================= -->
-<div class="ov" id="gm" hidden role="dialog" aria-modal="true" aria-label="Grupa">
+<!-- ================= PÓŁKA: CZŁONKOWIE I ZAPROSZENIE ================= -->
+<div class="ov" id="gm" hidden role="dialog" aria-modal="true" aria-label="Półka">
   <div class="ovin">
-    <div class="ovhead"><h2 id="gmTitle">Grupa</h2><button class="ovclose" data-close="gm" aria-label="Zamknij">✕</button></div>
+    <div class="ovhead"><h2 id="gmTitle">Półka</h2><button class="ovclose" data-close="gm" aria-label="Zamknij">✕</button></div>
     <div class="ovscroll" style="border-top:0" id="gmBody"></div>
   </div>
 </div>
 
 <!-- ================= DOŁĄCZ KODEM ================= -->
-<div class="ov" id="jn" hidden role="dialog" aria-modal="true" aria-label="Dołącz do grupy">
+<div class="ov" id="jn" hidden role="dialog" aria-modal="true" aria-label="Dołącz do półki">
   <div class="ovin">
-    <div class="ovhead"><h2>Dołącz do grupy</h2><button class="ovclose" data-close="jn" aria-label="Zamknij">✕</button></div>
+    <div class="ovhead"><h2>Dołącz do półki</h2><button class="ovclose" data-close="jn" aria-label="Zamknij">✕</button></div>
     <div class="ovscroll" style="border-top:0">
-      <p class="rolenote" style="margin-top:6px">Wpisz kod zaproszenia otrzymany od właściciela lub Mistrza Gry. Rola w grupie zależy od kodu: <b>Mistrz Gry</b> widzi gry grupy, losuje i wpisuje wyniki, a <b>gracz</b> bierze udział w rozgrywkach i widzi swoje wyniki.</p>
+      <p class="rolenote" style="margin-top:6px">Wpisz kod zaproszenia otrzymany od właściciela lub Mistrza Gry. Rola na półce zależy od kodu: <b>Mistrz Gry</b> widzi gry półki, losuje i wpisuje wyniki, a <b>gracz</b> bierze udział w rozgrywkach i widzi swoje wyniki.</p>
       <input type="text" id="jnCode" placeholder="KOD" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-align:center;letter-spacing:6px;font-size:22px;text-transform:uppercase">
       <div class="ferr" id="jnErr"></div>
       <button class="big" id="jnBtn" style="margin-top:10px">Dołącz</button>
@@ -405,11 +405,11 @@
   <div class="ovin">
     <div class="ovhead"><h2>Kopia zapasowa</h2><button class="ovclose" data-close="bkov" aria-label="Zamknij">✕</button></div>
     <div class="ovscroll bk" style="border-top:0">
-      <p style="margin-top:6px">Kopia obejmuje wszystko z Twoich grup: listy gier ze stanem rozegranych, wyniki, historię rozegranych gier, listę graczy i aktualności. Zapisuje się w pliku tekstowym.</p>
-      <p>Import tworzy z pliku kopii nowe grupy na Twoim koncie. Istniejące grupy zostają bez zmian.</p>
+      <p style="margin-top:6px">Kopia obejmuje wszystko z Twoich półek: listy gier ze stanem rozegranych, wyniki, historię rozegranych gier, listę graczy i aktualności. Zapisuje się w pliku tekstowym.</p>
+      <p>Import tworzy z pliku kopii nowe półki na Twoim koncie. Istniejące półki zostają bez zmian.</p>
       <div class="row2"><button class="ok" id="bkSave">💾 Zapisz plik</button><button class="ghost" id="bkImport">📂 Importuj plik</button></div>
       <span class="fl" style="margin-top:18px">Kopie na serwerze</span>
-      <p class="rolenote" style="margin-top:2px">Aplikacja raz dziennie, przy uruchomieniu, sama zapisuje kopię na serwerze. Przechowywane są 3 ostatnie kopie. „Przywróć” tworzy z kopii nowe grupy, tak jak import z pliku.</p>
+      <p class="rolenote" style="margin-top:2px">Aplikacja raz dziennie, przy uruchomieniu, sama zapisuje kopię na serwerze. Przechowywane są 3 ostatnie kopie. „Przywróć” tworzy z kopii nowe półki, tak jak import z pliku.</p>
       <p class="h2hnone" id="snapEmpty">Brak kopii na serwerze.</p>
       <ul class="trashl" id="snapList"></ul>
       <div class="msg" id="bkMsg"></div>
@@ -446,8 +446,8 @@
       <ul>
         <li>Twoje konto logowania i adres e-mail,</li>
         <li>Twoje wpisy w wynikach – znikniesz z rankingów (wyniki innych graczy zostają),</li>
-        <li>Twoje członkostwo we wszystkich grupach oraz Twoje rozegrane gry i historia,</li>
-        <li><b>grupy, których jesteś właścicielem</b> – razem z ich grami i wynikami, także dla pozostałych członków.</li>
+        <li>Twoje członkostwo we wszystkich półkach oraz Twoje rozegrane gry i historia,</li>
+        <li><b>półki, których jesteś właścicielem</b> – razem z ich grami i wynikami, także dla pozostałych członków.</li>
       </ul>
       <p class="note" id="daOwned"></p>
       <label class="fl" for="daPass">Wpisz hasło, aby potwierdzić</label>
@@ -465,7 +465,7 @@
       <div class="updicon" id="cfIcon">?</div>
       <div class="updver" id="cfTitle"></div>
       <div class="updst" id="cfText"></div>
-      <div class="cftype" id="cfTypeBox" hidden><label for="cfType">Aby potwierdzić, wpisz nazwę grupy: <b id="cfTypeName"></b></label><input type="text" id="cfType" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="cftype" id="cfTypeBox" hidden><label for="cfType">Aby potwierdzić, wpisz nazwę półki: <b id="cfTypeName"></b></label><input type="text" id="cfType" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div class="row2" style="margin-top:16px"><button class="ghost" id="cfNo">Anuluj</button><button class="ok" id="cfYes">Tak</button></div>
     </div>
   </div>
@@ -548,22 +548,22 @@
       </ul>
 
       <h3>1. Wprowadzenie</h3>
-      <p>Planszomat służy do wyboru gry planszowej i prowadzenia historii rozgrywek. Aplikacja przechowuje listę gier, losuje tytuł bez powtórek do końca kolekcji, zapisuje wyniki i na ich podstawie prowadzi statystyki. Gry i wyniki są przypisane do grup, które można współdzielić z innymi osobami.</p>
-      <h4>Role w grupie</h4>
-      <p>Każdy członek grupy ma jedną z trzech ról. Rola określa, co dana osoba może zrobić w grupie.</p>
+      <p>Planszomat służy do wyboru gry planszowej i prowadzenia historii rozgrywek. Aplikacja przechowuje listę gier, losuje tytuł bez powtórek do końca kolekcji, zapisuje wyniki i na ich podstawie prowadzi statystyki. Gry i wyniki są przypisane do półek, które można współdzielić z innymi osobami.</p>
+      <h4>Role na półce</h4>
+      <p>Każdy członek półki ma jedną z trzech ról. Rola określa, co dana osoba może zrobić na półce.</p>
       <table class="htab">
         <tr><th>Czynność</th><th>Właściciel</th><th>Mistrz Gry</th><th>Gracz</th></tr>
-        <tr><td>Przeglądanie gier grupy</td><td>✓</td><td>✓</td><td>–</td></tr>
+        <tr><td>Przeglądanie gier półki</td><td>✓</td><td>✓</td><td>–</td></tr>
         <tr><td>Losowanie</td><td>✓</td><td>✓</td><td>–</td></tr>
         <tr><td>Dodawanie, edycja i usuwanie gier</td><td>✓</td><td>✓</td><td>–</td></tr>
         <tr><td>Dodawanie, edycja i usuwanie wyników</td><td>✓</td><td>✓</td><td>–</td></tr>
         <tr><td>Przeglądanie własnych wyników i rankingu</td><td>✓</td><td>✓</td><td>✓</td></tr>
-        <tr><td>Zmiana nazwy grupy</td><td>✓</td><td>✓</td><td>–</td></tr>
+        <tr><td>Zmiana nazwy półki</td><td>✓</td><td>✓</td><td>–</td></tr>
         <tr><td>Przekazywanie kodów zaproszeń</td><td>✓</td><td>✓</td><td>–</td></tr>
         <tr><td>Nowy kod, zmiana ról, usuwanie członków</td><td>✓</td><td>–</td><td>–</td></tr>
-        <tr><td>Usuwanie grupy</td><td>✓</td><td>–</td><td>–</td></tr>
+        <tr><td>Usuwanie półki</td><td>✓</td><td>–</td><td>–</td></tr>
       </table>
-      <p>Właścicielem jest osoba, która utworzyła grupę.</p>
+      <p>Właścicielem jest osoba, która utworzyła półkę.</p>
 
       <h3>2. Konto</h3>
       <h4>2.1. Zakładanie konta</h4>
@@ -572,7 +572,7 @@
         <li>Wpisz imię, nazwisko, adres e-mail i hasło (co najmniej 6 znaków).</li>
         <li>Naciśnij <b>Załóż konto</b>.</li>
       </ol>
-      <p>Imię i nazwisko podane przy rejestracji są widoczne dla pozostałych członków Twoich grup.</p>
+      <p>Imię i nazwisko podane przy rejestracji są widoczne dla pozostałych członków Twoich półek.</p>
       <h4>2.2. Potwierdzenie adresu e-mail</h4>
       <p>Po założeniu konta aplikacja wyświetla ekran <b>Potwierdź adres e-mail</b>, a na podany adres zostaje wysłana wiadomość z linkiem.</p>
       <ol>
@@ -611,14 +611,14 @@
         <li><b>Najczęściej grana</b>: gra z największą liczbą zapisanych partii.</li>
         <li><b>Najrzadziej grana</b>: gra z najmniejszą liczbą zapisanych partii.</li>
       </ul>
-      <p>Jeśli kilka gier ma tę samą liczbę partii, pierwsza z nich jest wyświetlana dużą czcionką, a pozostałe pod nią. Naciśnięcie tytułu otwiera okno z informacjami o grze. Statystyki obejmują gry z grup wybranych do losowania, także gry wykluczone z losowania.</p>
+      <p>Jeśli kilka gier ma tę samą liczbę partii, pierwsza z nich jest wyświetlana dużą czcionką, a pozostałe pod nią. Naciśnięcie tytułu otwiera okno z informacjami o grze. Statystyki obejmują gry z półek wybranych do losowania, także gry wykluczone z losowania.</p>
       <h4>3.2. Pasek zakładek</h4>
       <p>Pasek na dole ekranu zawiera pięć zakładek:</p>
       <table class="htab wide">
         <tr><th>Zakładka</th><th>Zawartość</th></tr>
         <tr><td><b>Losuj</b></td><td>losowanie gry</td></tr>
-        <tr><td><b>Gry</b></td><td>grupy, członkowie, kody zaproszeń, lista gier, rekordy</td></tr>
-        <tr><td><b>🔔</b></td><td>aktualności, czyli historia zmian w grupach</td></tr>
+        <tr><td><b>Gry</b></td><td>półki, członkowie, kody zaproszeń, lista gier, rekordy</td></tr>
+        <tr><td><b>🔔</b></td><td>aktualności, czyli historia zmian na półkach</td></tr>
         <tr><td><b>Wyniki</b></td><td>wyniki, ranking, profil gracza, pojedynki, kalendarz</td></tr>
         <tr><td><b>Więcej</b></td><td>instrukcja, samouczek, zmiany w wersjach, motyw, kopia zapasowa, kosz, konto</td></tr>
       </table>
@@ -627,7 +627,7 @@
       <ul>
         <li>Okno zamyka przycisk <b>✕</b> w prawym górnym rogu lub przycisk <b>Wstecz</b> telefonu.</li>
         <li>Okna z formularzami (wynik, edycja gry, kod zaproszenia, kopia zapasowa, usuwanie konta) nie zamykają się po naciśnięciu obok okna, dzięki czemu wpisane dane nie przepadają.</li>
-        <li>Czynności, których nie można łatwo cofnąć (np. usunięcie, opuszczenie grupy, import, wylogowanie), wymagają potwierdzenia w osobnym oknie.</li>
+        <li>Czynności, których nie można łatwo cofnąć (np. usunięcie, opuszczenie półki, import, wylogowanie), wymagają potwierdzenia w osobnym oknie.</li>
         <li>Jeśli żadne okno nie jest otwarte, przycisk <b>Wstecz</b> przechodzi do zakładki <b>Losuj</b>.</li>
       </ul>
 
@@ -635,7 +635,7 @@
       <h4>4.1. Losowanie gry</h4>
       <ol>
         <li>Otwórz zakładkę <b>Losuj</b>.</li>
-        <li>Jeśli należysz do kilku grup, wybierz grupy, z których ma być losowana gra, albo <b>Wszystkie grupy</b>.</li>
+        <li>Jeśli należysz do kilku półek, wybierz półki, z których ma być losowana gra, albo <b>Wszystkie półki</b>.</li>
         <li>Naciśnij <b>Losuj grę</b>.</li>
         <li>Naciśnij <b>Gramy! ✓</b>, aby przyjąć wylosowaną grę, lub <b>Losuj inną</b>, aby wylosować ponownie.</li>
         <li>Po zakończeniu rozgrywki naciśnij <b>Wpisz wynik po grze</b> (punkt 7.3).</li>
@@ -643,7 +643,7 @@
       <p>Jeśli gra ma notatkę (punkt 5.7), jest ona wyświetlana pod wylosowanym tytułem oraz po naciśnięciu <b>Gramy! ✓</b>. Od naciśnięcia <b>Gramy! ✓</b> aplikacja liczy czas partii i wpisuje go do formularza wyniku.</p>
       <h4>4.2. Zasady losowania</h4>
       <ul>
-        <li>Losowane są gry z grup, w których masz rolę właściciela lub Mistrza Gry.</li>
+        <li>Losowane są gry z półek, w których masz rolę właściciela lub Mistrza Gry.</li>
         <li>Każda gra jest losowana tylko raz w cyklu. Gra wypada z losowania po zapisaniu wyniku. Samo naciśnięcie <b>Gramy! ✓</b> niczego nie zapisuje.</li>
         <li>Gra z rozszerzeniami jest losowana w wersjach: osobno wersja podstawowa i każde rozszerzenie.</li>
         <li>Gry i wersje wykluczone z losowania (punkt 5.7) są pomijane.</li>
@@ -652,36 +652,36 @@
       </ul>
 
       <h3>5. Zakładka Gry</h3>
-      <p>Zakładka zawiera blok <b>Zarządzanie grupą</b>, przycisk <b>🏅 Rekordy w grach</b> i blok <b>Moje gry</b>.</p>
-      <h4>5.1. Zarządzanie grupą</h4>
-      <p>W pierwszym wierszu bloku znajdują się przyciski <b>+ Nowa grupa</b> i <b>⇥ Dołącz kodem</b>. Pod nimi, jedna pod drugą, wyświetlane są Twoje grupy. Przy nazwie grupy widoczna jest liczba gier, a w grupach, w których masz rolę gracza, napis <b>gracz</b>. Naciśnięcie grupy wybiera ją.</p>
+      <p>Zakładka zawiera blok <b>Zarządzanie półką</b>, przycisk <b>🏅 Rekordy w grach</b> i blok <b>Moje gry</b>.</p>
+      <h4>5.1. Zarządzanie półką</h4>
+      <p>W pierwszym wierszu bloku znajdują się przyciski <b>+ Nowa półka</b> i <b>⇥ Dołącz kodem</b>. Pod nimi, jedna pod drugą, wyświetlane są Twoje półki. Przy nazwie półki widoczna jest liczba gier, a na półkach, w których masz rolę gracza, napis <b>gracz</b>. Naciśnięcie półki wybiera ją.</p>
       <ul>
-        <li><b>+ Nowa grupa</b>: otwiera okno <b>Nowa grupa</b>. Wpisz nazwę i naciśnij <b>Utwórz grupę</b>. Nazwa musi mieć co najmniej 2 znaki i nie może powtarzać nazwy innej Twojej grupy (także w koszu).</li>
-        <li><b>⇥ Dołącz kodem</b>: dołączenie do grupy za pomocą kodu (punkt 5.3).</li>
-        <li><b>nazwa</b>: nazwa wybranej grupy. Zmiana zapisuje się automatycznie, jeśli nazwa nie powtarza nazwy innej Twojej grupy.</li>
-        <li><b>⚙</b>: ustawienia grupy (punkt 5.2).</li>
+        <li><b>+ Nowa półka</b>: otwiera okno <b>Nowa półka</b>. Wpisz nazwę i naciśnij <b>Utwórz półkę</b>. Nazwa musi mieć co najmniej 2 znaki i nie może powtarzać nazwy innej Twojej półki (także w koszu).</li>
+        <li><b>⇥ Dołącz kodem</b>: dołączenie do półki za pomocą kodu (punkt 5.3).</li>
+        <li><b>nazwa</b>: nazwa wybranej półki. Zmiana zapisuje się automatycznie, jeśli nazwa nie powtarza nazwy innej Twojej półki.</li>
+        <li><b>⚙</b>: ustawienia półki (punkt 5.2).</li>
       </ul>
-      <h4>5.2. Ustawienia grupy</h4>
-      <p>Okno ustawień otwiera przycisk <b>⚙</b> obok nazwy grupy. Na górze okna widoczna jest Twoja rola. Okno zawiera:</p>
+      <h4>5.2. Ustawienia półki</h4>
+      <p>Okno ustawień otwiera przycisk <b>⚙</b> obok nazwy półki. Na górze okna widoczna jest Twoja rola. Okno zawiera:</p>
       <ul>
-        <li><b>Kody zaproszeń</b> (właściciel i Mistrz Gry): <b>Kod dla Mistrza Gry</b> i <b>Kod dla gracza</b>. Rola nowej osoby zależy od kodu, który otrzyma. Przyciski <b>Kopiuj</b> i <b>Udostępnij</b> służą do przekazania kodu. Przycisk <b>Nowy kod</b> (tylko właściciel) unieważnia dotychczasowy kod; osoby, które już dołączyły, pozostają w grupie.</li>
-        <li><b>Członkowie</b>: lista osób w grupie z rolami. Właściciel zmienia rolę osoby na liście wyboru przy jej nazwisku. Opcja <b>usuń z grupy</b> usuwa osobę po potwierdzeniu.</li>
+        <li><b>Kody zaproszeń</b> (właściciel i Mistrz Gry): <b>Kod dla Mistrza Gry</b> i <b>Kod dla gracza</b>. Rola nowej osoby zależy od kodu, który otrzyma. Przyciski <b>Kopiuj</b> i <b>Udostępnij</b> służą do przekazania kodu. Przycisk <b>Nowy kod</b> (tylko właściciel) unieważnia dotychczasowy kod; osoby, które już dołączyły, pozostają na półce.</li>
+        <li><b>Członkowie</b>: lista osób na półce z rolami. Właściciel zmienia rolę osoby na liście wyboru przy jej nazwisku. Opcja <b>usuń z półki</b> usuwa osobę po potwierdzeniu.</li>
         <li><b>Gracze bez konta</b> (właściciel i Mistrz Gry): osoby wpisywane do wyników z imienia, bez konta w aplikacji (punkt 5.2.1).</li>
-        <li><b>Usuń grupę</b> (właściciel) lub <b>Opuść grupę</b> (pozostali członkowie). Usunięta grupa trafia do kosza (punkt 8.5). Aby potwierdzić usunięcie, wpisz nazwę grupy.</li>
+        <li><b>Usuń półkę</b> (właściciel) lub <b>Opuść półkę</b> (pozostali członkowie). Usunięta półka trafia do kosza (punkt 8.5). Aby potwierdzić usunięcie, wpisz nazwę półki.</li>
       </ul>
       <h4>5.2.1. Łączenie gracza bez konta z kontem</h4>
-      <p>Jeśli osoba wpisywana wcześniej z imienia założy konto i dołączy do grupy, jej dotychczasowe wyniki można przenieść na konto.</p>
+      <p>Jeśli osoba wpisywana wcześniej z imienia założy konto i dołączy do półki, jej dotychczasowe wyniki można przenieść na konto.</p>
       <ol>
-        <li>W ustawieniach grupy, w sekcji <b>Gracze bez konta</b>, naciśnij <b>Połącz z kontem</b> przy imieniu gracza.</li>
-        <li>Wybierz konto z listy członków grupy.</li>
+        <li>W ustawieniach półki, w sekcji <b>Gracze bez konta</b>, naciśnij <b>Połącz z kontem</b> przy imieniu gracza.</li>
+        <li>Wybierz konto z listy członków półki.</li>
         <li>Sprawdź liczbę znalezionych wyników i naciśnij <b>Połącz</b>.</li>
         <li>Potwierdź operację.</li>
       </ol>
-      <p>Po połączeniu ranking i statystyki uwzględniają wszystkie wyniki tej osoby, a imię znika z listy graczy bez konta. Gdy do grupy dołączy osoba o takim samym imieniu jak gracz bez konta, w zakładce <b>Wyniki</b> pojawia się podpowiedź z przyciskiem <b>Połącz</b>.</p>
+      <p>Po połączeniu ranking i statystyki uwzględniają wszystkie wyniki tej osoby, a imię znika z listy graczy bez konta. Gdy do półki dołączy osoba o takim samym imieniu jak gracz bez konta, w zakładce <b>Wyniki</b> pojawia się podpowiedź z przyciskiem <b>Połącz</b>.</p>
       <p class="note">Uwaga: łączone są wyniki, które widzisz. Wyniki wpisane bez Twojego udziału musi połączyć osoba, która je wpisała.</p>
-      <h4>5.3. Dołączanie do grupy</h4>
+      <h4>5.3. Dołączanie do półki</h4>
       <ol>
-        <li>W bloku <b>Zarządzanie grupą</b> naciśnij <b>⇥ Dołącz kodem</b>.</li>
+        <li>W bloku <b>Zarządzanie półką</b> naciśnij <b>⇥ Dołącz kodem</b>.</li>
         <li>Wpisz kod otrzymany od właściciela lub Mistrza Gry.</li>
         <li>Naciśnij <b>Dołącz</b>.</li>
       </ol>
@@ -695,7 +695,7 @@
       </ul>
       <p>Dla gier bez wpisanych punktów wyświetlana jest tylko liczba partii i najwięcej wygranych.</p>
       <h4>5.5. Moje gry</h4>
-      <p>Blok zawiera alfabetyczną listę gier wybranej grupy. Pod grą z rozszerzeniami widoczne są jej wersje: wersja podstawowa i każde rozszerzenie.</p>
+      <p>Blok zawiera alfabetyczną listę gier wybranej półki. Pod grą z rozszerzeniami widoczne są jej wersje: wersja podstawowa i każde rozszerzenie.</p>
       <table class="htab wide">
         <tr><th>Oznaczenie</th><th>Znaczenie</th></tr>
         <tr><td><b>○</b></td><td>gra lub wersja do rozegrania</td></tr>
@@ -704,14 +704,14 @@
         <tr><td><b>⊘</b></td><td>gra lub wersja wykluczona z losowania</td></tr>
       </table>
       <p>Naciśnięcie miniatury okładki (w bloku <b>Moje gry</b> i na liście gier) otwiera jej powiększenie. Naciśnij w dowolnym miejscu, aby je zamknąć.</p>
-      <p>Gra jest oznaczana jako rozegrana automatycznie, po zapisaniu wyniku. Każda osoba ma własny stan rozegranych gier. Przycisk <b>Wyzeruj moje rozegrane</b> pod listą rozpoczyna nowy cykl w wybranej grupie, tylko dla Ciebie.</p>
+      <p>Gra jest oznaczana jako rozegrana automatycznie, po zapisaniu wyniku. Każda osoba ma własny stan rozegranych gier. Przycisk <b>Wyzeruj moje rozegrane</b> pod listą rozpoczyna nowy cykl na wybranej półce, tylko dla Ciebie.</p>
       <h4>5.6. Lista gier</h4>
-      <p>Przycisk <b>☰ Lista gier · dodaj i edytuj</b> otwiera okno <b>Wszystkie gry</b> z grami ze wszystkich grup. Listę można zawęzić do jednej grupy i przeszukiwać, także po nazwie rozszerzenia.</p>
+      <p>Przycisk <b>☰ Lista gier · dodaj i edytuj</b> otwiera okno <b>Wszystkie gry</b> z grami ze wszystkich półek. Listę można zawęzić do jednej półki i przeszukiwać, także po nazwie rozszerzenia.</p>
       <p>Dodawanie gry:</p>
       <ol>
         <li>Naciśnij <b>+ Nowa gra</b> na górze okna <b>Wszystkie gry</b>.</li>
-        <li>Wpisz nazwę gry (co najmniej 2 znaki). Gra o tej samej nazwie nie może już być w grupie.</li>
-        <li>Jeśli należysz do kilku grup, wybierz grupę.</li>
+        <li>Wpisz nazwę gry (co najmniej 2 znaki). Gra o tej samej nazwie nie może już być na półce.</li>
+        <li>Jeśli należysz do kilku półek, wybierz półkę.</li>
         <li>Wybierz <b>Sposób punktowania</b>: <b>Najwięcej pkt</b>, <b>Najmniej pkt</b>, <b>Miejsca</b>, <b>Zwycięzca</b> lub <b>Kooperacja</b>. Wybór jest wymagany.</li>
         <li>Naciśnij <b>Dodaj grę</b>.</li>
       </ol>
@@ -730,11 +730,11 @@
         <li><b>Notatka do gry</b> (opcjonalnie, do 500 znaków): np. zasady domowe albo to, o czym pamiętać przy rozkładaniu gry. Notatka jest widoczna po wylosowaniu gry, po naciśnięciu <b>Gramy! ✓</b> i w oknie informacji o grze.</li>
         <li><b>Losowanie i rozszerzenia</b>: lista wersji gry. Przy każdej wersji znajduje się przycisk <b>⊘ Wyklucz</b>, który wyklucza ją z losowania; przy wersji wykluczonej w jego miejscu jest <b>↺ Przywróć</b>. Przy rozszerzeniach pod tym przyciskiem znajduje się <b>🗑 Usuń</b>. Przycisk <b>⊘ Wyklucz całą grę z losowania</b> wyklucza wszystkie wersje naraz.</li>
         <li><b>nowe rozszerzenie…</b>: wpisz nazwę i naciśnij <b>+</b>.</li>
-        <li><b>Przenieś do innej grupy</b> (przy kilku grupach): naciśnij nazwę grupy docelowej i potwierdź. Gra zostaje przeniesiona od razu.</li>
-        <li><b>🗑 Usuń grę</b>: usuwa grę z grupy po potwierdzeniu. Zapisane wyniki pozostają.</li>
+        <li><b>Przenieś do innej półki</b> (przy kilku półkach): naciśnij nazwę półki docelowej i potwierdź. Gra zostaje przeniesiona od razu.</li>
+        <li><b>🗑 Usuń grę</b>: usuwa grę z półki po potwierdzeniu. Zapisane wyniki pozostają.</li>
       </ul>
       <p>Przycisk <b>✓ Zapisz</b> zapisuje nazwę, notatkę, rozszerzenia i wykluczenia. Przycisk <b>Anuluj</b> zamyka okno bez zapisywania tych zmian.</p>
-      <p class="note">Uwaga: wykluczenie z losowania dotyczy wszystkich osób, które losują z gier tej grupy. Nie zmienia stanu rozegranych gier ani wyników.</p>
+      <p class="note">Uwaga: wykluczenie z losowania dotyczy wszystkich osób, które losują z gier tej półki. Nie zmienia stanu rozegranych gier ani wyników.</p>
       <h4>5.8. Informacje o grze</h4>
       <p>Okno informacji (przycisk <b>ⓘ</b> lub tytuł na ekranie startowym) zawiera:</p>
       <ul>
@@ -757,7 +757,7 @@
         <li>Zakładka wyświetla 20 najnowszych wpisów. Przycisk <b>Starsze</b> wczytuje kolejne.</li>
         <li>Wpisy o wynikach mają taki sam układ jak w zakładce <b>Wyniki</b>.</li>
       </ul>
-      <p>Wpisy dotyczące grupy widzą właściciel i Mistrzowie Gry. Wpis o wyniku widzą uczestnicy rozgrywki z kontem i osoba, która wpisała wynik. Wpisów nie można edytować ani usuwać.</p>
+      <p>Wpisy dotyczące półki widzą właściciel i Mistrzowie Gry. Wpis o wyniku widzą uczestnicy rozgrywki z kontem i osoba, która wpisała wynik. Wpisów nie można edytować ani usuwać.</p>
 
       <h3>7. Zakładka Wyniki</h3>
       <p>Zakładka zawiera przycisk <b>👤 Profil gracza</b>, blok <b>Wyniki</b> z rankingiem, przyciski <b>⚔ Pojedynki</b> i <b>📅 Kalendarz</b> (punkt 7.9) oraz blok <b>Ostatnie wyniki</b>. Wszystkie statystyki są liczone z wyników, które widzisz (punkt 7.7).</p>
@@ -790,7 +790,7 @@
         <li><b>Wygrane</b> (domyślnie): o kolejności decyduje liczba wygranych, a przy równej liczbie wygranych procent wygranych.</li>
         <li><b>%</b>: o kolejności decyduje procent wygranych, a przy równym procencie liczba wygranych. Miejsca i korony otrzymują tylko gracze z co najmniej 5 partiami. Pozostali są wyświetlani niżej, wyszarzeni, z dopiskiem <b>za mało partii</b>.</li>
       </ul>
-      <p>Gracze z identycznym wynikiem zajmują to samo miejsce. Złota, srebrna i brązowa korona oznaczają miejsca 1–3. Jeśli należysz do kilku grup, nad rankingiem możesz wybrać jedną grupę lub wszystkie.</p>
+      <p>Gracze z identycznym wynikiem zajmują to samo miejsce. Złota, srebrna i brązowa korona oznaczają miejsca 1–3. Jeśli należysz do kilku półek, nad rankingiem możesz wybrać jedną półkę lub wszystkie.</p>
       <h4>7.3. Dodawanie wyniku</h4>
       <ol>
         <li>Naciśnij <b>+ Dodaj wynik</b> albo, po losowaniu, <b>Wpisz wynik po grze</b>.</li>
@@ -808,7 +808,7 @@
         <li>Tryb <b>Zwycięzca</b> służy do gier bez punktów, w których jedna osoba wygrywa, a pozostałe przegrywają. Można zaznaczyć kilku zwycięzców (remis). Pozostali gracze nie dostają pucharów za 2. i 3. miejsce.</li>
         <li>Sposób wygrywania jest wybrany automatycznie według ustawienia gry (punkt 5.7). Przy konkretnym wyniku można go zmienić.</li>
         <li>Na liście graczy najpierw wyświetlane są osoby z kontem (oznaczone ◉), a pod nimi gracze bez konta.</li>
-        <li>Po zapisaniu wyniku gra (wybrana wersja) zostaje oznaczona jako rozegrana u każdego uczestnika z kontem, który należy do grupy.</li>
+        <li>Po zapisaniu wyniku gra (wybrana wersja) zostaje oznaczona jako rozegrana u każdego uczestnika z kontem, który należy do półki.</li>
       </ul>
       <h4>7.4. Pojedynki</h4>
       <p>Przycisk <b>⚔ Pojedynki</b> otwiera okno porównujące dwóch graczy. Przycisk jest widoczny, gdy w wynikach występuje co najmniej dwóch graczy. Graczy wybiera się na listach u góry okna; domyślnie są to Ty i osoba, z którą grasz najczęściej.</p>
@@ -831,7 +831,7 @@
       <h4>7.6. Wszystkie wyniki</h4>
       <ol>
         <li>Pod listą ostatnich wyników naciśnij <b>☰ Wszystkie wyniki · filtrowanie</b>.</li>
-        <li>Wybierz filtry: grupę, grę, gracza oraz zakres dat <b>od</b> i <b>do</b>. Filtry można łączyć.</li>
+        <li>Wybierz filtry: półkę, grę, gracza oraz zakres dat <b>od</b> i <b>do</b>. Filtry można łączyć.</li>
         <li>Aby wrócić do pełnej listy, naciśnij <b>Wyczyść filtry</b>.</li>
       </ol>
       <p>Nad listą wyświetlana jest liczba znalezionych wyników i gracz, który w nich najczęściej wygrywa. Po wybraniu gracza wyświetlana jest jego liczba wygranych i procent. Lista zawiera po 50 wyników; kolejne wczytuje przycisk <b>Pokaż więcej</b>. W tym oknie również można edytować i usuwać wyniki.</p>
@@ -844,7 +844,7 @@
         <li>Naciśnij przycisk udostępniania.</li>
         <li>W oknie systemowym wybierz aplikację, np. komunikator lub pocztę, i odbiorcę.</li>
       </ol>
-      <p>Obrazek wyniku zawiera nazwę gry, datę i graczy z punktami oraz pucharami. Obrazek pojedynku zawiera wynik, pasek, liczbę wspólnych partii, remisy, najdłuższe serie i bilans w grach. Udostępniać mogą wszyscy członkowie grupy, także gracze.</p>
+      <p>Obrazek wyniku zawiera nazwę gry, datę i graczy z punktami oraz pucharami. Obrazek pojedynku zawiera wynik, pasek, liczbę wspólnych partii, remisy, najdłuższe serie i bilans w grach. Udostępniać mogą wszyscy członkowie półki, także gracze.</p>
 
       <h4>7.9. Kalendarz gier</h4>
       <p>Przycisk <b>📅 Kalendarz</b> otwiera kalendarz partii z całego roku.</p>
@@ -884,18 +884,18 @@
       <ol>
         <li>W oknie <b>Kopia zapasowa</b> naciśnij <b>📂 Importuj plik</b>.</li>
         <li>Wybierz plik kopii.</li>
-        <li>Sprawdź liczbę grup, gier i wyników w oknie potwierdzenia i naciśnij <b>Importuj</b>.</li>
+        <li>Sprawdź liczbę półek, gier i wyników w oknie potwierdzenia i naciśnij <b>Importuj</b>.</li>
       </ol>
-      <p>Kopia zawiera gry ze stanem rozegranych, wyniki, historię rozgrywek, listę graczy i aktualności. Import tworzy nowe grupy; istniejące grupy pozostają bez zmian.</p>
-      <p><b>Kopie na serwerze.</b> Aplikacja raz dziennie, przy pierwszym uruchomieniu danego dnia, sama zapisuje kopię na serwerze. Przechowywane są 3 ostatnie kopie; starsze są usuwane automatycznie. Lista kopii z datą, liczbą grup i wyników znajduje się w oknie <b>Kopia zapasowa</b>. Przycisk <b>↺ Przywróć</b> tworzy z wybranej kopii nowe grupy, tak jak import z pliku. Kopie na serwerze widzi tylko właściciel konta.</p>
+      <p>Kopia zawiera gry ze stanem rozegranych, wyniki, historię rozgrywek, listę graczy i aktualności. Import tworzy nowe półki; istniejące półki pozostają bez zmian.</p>
+      <p><b>Kopie na serwerze.</b> Aplikacja raz dziennie, przy pierwszym uruchomieniu danego dnia, sama zapisuje kopię na serwerze. Przechowywane są 3 ostatnie kopie; starsze są usuwane automatycznie. Lista kopii z datą, liczbą półek i wyników znajduje się w oknie <b>Kopia zapasowa</b>. Przycisk <b>↺ Przywróć</b> tworzy z wybranej kopii nowe półki, tak jak import z pliku. Kopie na serwerze widzi tylko właściciel konta.</p>
 
       <h4>8.5. Kosz</h4>
-      <p>Usunięte grupy i wyniki nie znikają od razu. Trafiają do kosza i przestają być widoczne dla wszystkich członków grupy. Liczba w nawiasie przy pozycji <b>Kosz</b> to liczba elementów w koszu.</p>
+      <p>Usunięte półki i wyniki nie znikają od razu. Trafiają do kosza i przestają być widoczne dla wszystkich członków półki. Liczba w nawiasie przy pozycji <b>Kosz</b> to liczba elementów w koszu.</p>
       <ul>
-        <li><b>Grupy</b> w koszu widzi tylko właściciel grupy. <b>↺ Przywróć</b> przywraca grupę razem z grami, wynikami i członkami. <b>🗑 Usuń na zawsze</b> trwale usuwa grupę; aby potwierdzić, wpisz nazwę grupy.</li>
-        <li><b>Wyniki</b> w koszu widzą właściciel i Mistrzowie Gry grupy. Przy wyniku widoczne są gra, data i gracze. <b>↺ Przywróć</b> przywraca wynik i ponownie oznacza grę jako rozegraną u graczy z tej partii. <b>🗑 Usuń na zawsze</b> trwale usuwa wynik po potwierdzeniu.</li>
+        <li><b>Półki</b> w koszu widzi tylko właściciel półki. <b>↺ Przywróć</b> przywraca półkę razem z grami, wynikami i członkami. <b>🗑 Usuń na zawsze</b> trwale usuwa półkę; aby potwierdzić, wpisz nazwę półki.</li>
+        <li><b>Wyniki</b> w koszu widzą właściciel i Mistrzowie Gry półki. Przy wyniku widoczne są gra, data i gracze. <b>↺ Przywróć</b> przywraca wynik i ponownie oznacza grę jako rozegraną u graczy z tej partii. <b>🗑 Usuń na zawsze</b> trwale usuwa wynik po potwierdzeniu.</li>
       </ul>
-      <p class="note">Uwaga: grupy i wyniki w koszu są trwale usuwane po 30 dniach. Przy każdym elemencie widoczna jest data trwałego usunięcia.</p>
+      <p class="note">Uwaga: półki i wyniki w koszu są trwale usuwane po 30 dniach. Przy każdym elemencie widoczna jest data trwałego usunięcia.</p>
       <h4>8.6. Wyloguj</h4>
       <p>Wylogowuje z aplikacji po potwierdzeniu.</p>
       <h4>8.7. Usuń konto</h4>
@@ -904,7 +904,7 @@
         <li>Wpisz hasło.</li>
         <li>Naciśnij <b>Usuń moje konto</b> i potwierdź.</li>
       </ol>
-      <p class="note">Uwaga: usunięcie konta jest nieodwracalne. Usuwane są konto, adres e-mail, Twoje wpisy w wynikach, członkostwo w grupach, stan rozegranych gier i ustawienia. Grupy, których jesteś właścicielem, także te w koszu, są usuwane razem z grami i wynikami, podobnie jak kopie na serwerze.</p>
+      <p class="note">Uwaga: usunięcie konta jest nieodwracalne. Usuwane są konto, adres e-mail, Twoje wpisy w wynikach, członkostwo na półkach, stan rozegranych gier i ustawienia. Półki, których jesteś właścicielem, także te w koszu, są usuwane razem z grami i wynikami, podobnie jak kopie na serwerze.</p>
 
       <h3>9. Aktualizacje</h3>
       <p>Gdy dostępna jest nowa wersja, na górze ekranu wyświetla się pasek <b>Dostępna nowa wersja</b>.</p>
