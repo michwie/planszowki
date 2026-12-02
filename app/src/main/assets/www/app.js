@@ -2630,8 +2630,11 @@
   function backupText(){
     const data = { v: 2, exportedAt: Date.now(),
       groups: groups.filter(canEdit).map(g => ({ id: g.id, name: g.name,
-        games: (g.games || []).map(x => ({id: x.id, name: x.name, note: x.note || undefined, played: isVPlayed(g, x, null), playedAt: myPlayed(g)[x.id] || null, off: !!x.off,
-          expansions: exps(x).map(e => ({id: e.id, name: e.name, played: isVPlayed(g, x, e), playedAt: myPlayed(g)[vkey(x, e)] || null, off: !!e.off}))})),
+        games: (g.games || []).map(x => ({id: x.id, name: x.name, note: x.note || undefined, mode: x.mode || undefined, added: x.added || undefined,
+          played: isVPlayed(g, x, null), playedAt: myPlayed(g)[x.id] || null, off: !!x.off,
+          expansions: exps(x).map(e => ({id: e.id, name: e.name, added: e.added || undefined, played: isVPlayed(g, x, e), playedAt: myPlayed(g)[vkey(x, e)] || null, off: !!e.off}))})),
+        // okładki są zapisane osobno (covers/{gameId}) – w kopii trafiają do półki jako {gameId: obrazek}
+        covers: Object.fromEntries(Object.entries(coversBy[g.id] || {}).map(([gid2, c]) => [gid2, typeof c === "string" ? c : (c && c.img)]).filter(([, img]) => typeof img === "string")),
         history: myHistory(g), players: g.players || [],
         log: (logsBy[g.id] || []).map(e => ({at: e.at, name: e.name, type: e.type, text: e.text, scope: e.scope || "group"})) })),
       plays: allPlays().map(p => Object.assign({}, p)),
@@ -2686,10 +2689,13 @@
         const games = (og.games || []).filter(x => x && x.name).map(x => {
           const gm = {id: cleanId(x.id), name: String(x.name).slice(0, 80)};
           if (x.note) gm.note = String(x.note).slice(0, 500);
+          if (MODES.some(m => m.id === x.mode)) gm.mode = x.mode;
+          if (Number(x.added) > 0) gm.added = Number(x.added);
           if (x.played) played[gm.id] = Number(x.playedAt) || Date.now();
           if (x.off) gm.off = true;
           const ex = (Array.isArray(x.expansions) ? x.expansions : []).filter(e => e && e.name).map(e => {
             const en = {id: cleanId(e.id), name: String(e.name).slice(0, 60)};
+            if (Number(e.added) > 0) en.added = Number(e.added);
             if (e.played) played[gm.id + "__" + en.id] = Number(e.playedAt) || Date.now();
             if (e.off) en.off = true;
             return en;
@@ -2708,6 +2714,14 @@
           try { await scol(gid).doc(me.uid).set({played, history, updatedAt: Date.now()}, {merge: true}); } catch(e){}
         }
         idMap[og.id || gname] = gid;
+        // okładki z kopii (tylko obrazki JPEG, jak w regułach bazy)
+        const covs = og.covers && typeof og.covers === "object" ? Object.entries(og.covers) : [];
+        const gameIds = new Set(games.map(x => x.id));
+        for (const [cid, img] of covs) {
+          const id2 = String(cid).replace(/[^A-Za-z0-9]/g, "");
+          if (!gameIds.has(id2) || typeof img !== "string" || !/^data:image\/jpeg;base64,/.test(img) || img.length >= 200000) continue;
+          try { await gref(gid).collection("covers").doc(id2).set({img, by: me.uid, updatedAt: Date.now()}); } catch(e){}
+        }
         const oldLog = logOk ? (Array.isArray(og.log) ? og.log : []).filter(e => e && e.text).slice(0, 800) : [];
         try { for (let i = 0; i < oldLog.length; i += 400) {
           const b = db.batch();

@@ -755,6 +755,52 @@ def komentarz_do_wyniku(c):
     return pg
 
 @test
+def kopia_zawiera_wszystkie_dane(c):
+    import base64
+    d = seed()
+    sh = d["docs"]["groups/G1/shelf/main"]
+    for x in sh["games"]:
+        x["added"] = 1700000000000
+        if x["id"] == "a1": x["mode"] = "max"; x["note"] = "Zasady domowe"
+        if x["id"] == "w1": x["mode"] = "place"; x["exps"][0]["added"] = 1710000000000; x["exps"][0]["off"] = True
+    img = "data:image/jpeg;base64," + base64.b64encode(JPG).decode()
+    d["docs"]["groups/G1/covers/a1"] = {"img": img, "by": "uA", "updatedAt": 1}
+    d["docs"]["groups/G1/plays/p2"].update({"note": "Remis po dogrywce", "place": "u Michała", "duration": 55})
+    pg = c.open(d); pg.wait_for_timeout(500)
+    pg.click("#tabbar .tb[data-view=more]"); pg.click("#openBk"); pg.wait_for_timeout(300)
+    with pg.expect_download() as dl: pg.click("#bkSave")
+    path = dl.value.path()
+    data = json.loads(open(path, encoding="utf-8").read().split("\n", 1)[1])
+    g = data["groups"][0]
+    assert g["covers"].get("a1") == img, "brak okładki w kopii"
+    gm = {x["id"]: x for x in g["games"]}
+    assert gm["a1"]["mode"] == "max" and gm["w1"]["mode"] == "place" and gm["a1"]["added"] == 1700000000000, gm
+    assert gm["w1"]["expansions"][0]["added"] == 1710000000000 and gm["w1"]["expansions"][0]["off"] is True
+    assert gm["a1"]["note"] == "Zasady domowe"
+    p2 = [p for p in data["plays"] if p["id"] == "p2"][0]
+    assert p2["note"] == "Remis po dogrywce" and p2["place"] == "u Michała" and p2["duration"] == 55
+    assert "Marta <3" in g["players"]
+    # import i sprawdzenie nowej półki
+    before = set(k for k in docs(pg) if k.startswith("groups/") and k.count("/") == 1)
+    with pg.expect_file_chooser() as fc: pg.click("#bkImport")
+    fc.value.set_files(path); pg.wait_for_timeout(400); pg.click("#cfYes"); pg.wait_for_timeout(2000)
+    dd = docs(pg)
+    new = [k for k in dd if k.startswith("groups/") and k.count("/") == 1 and k not in before]
+    assert len(new) == 1, new
+    ng = new[0]
+    ngames = {x["id"]: x for x in dd[ng + "/shelf/main"]["games"]}
+    assert ngames["a1"]["mode"] == "max" and ngames["w1"]["mode"] == "place", ngames
+    assert ngames["a1"]["added"] == 1700000000000 and ngames["w1"]["exps"][0]["added"] == 1710000000000
+    assert ngames["w1"]["exps"][0].get("off") is True and ngames["a1"]["note"] == "Zasady domowe"
+    assert dd.get(ng + "/covers/a1", {}).get("img") == img, "okładka nie wróciła z kopii"
+    nplays = [v for k, v in dd.items() if k.startswith(ng + "/plays/")]
+    assert len(nplays) == 3, len(nplays)
+    np2 = [v for v in nplays if v.get("note")][0]
+    assert np2["place"] == "u Michała" and np2["duration"] == 55 and np2["note"] == "Remis po dogrywce"
+    assert "Marta <3" in dd[ng + "/shelf/main"]["players"]
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):
