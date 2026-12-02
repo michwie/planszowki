@@ -801,6 +801,19 @@ def kopia_zawiera_wszystkie_dane(c):
     return pg
 
 @test
+def okladka_bez_ponownej_kompresji(c):
+    import base64, tempfile
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=games]"); pg.click("#openList"); pg.wait_for_timeout(300)
+    pg.click("#allList li.game:has-text('Catan') .xed"); pg.wait_for_timeout(300)
+    f = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False); f.write(JPG); f.close()
+    with pg.expect_file_chooser() as fc: pg.click("#geCovAdd")
+    fc.value.set_files(f.name); pg.wait_for_timeout(1200)
+    img = docs(pg).get("groups/G1/covers/c1", {}).get("img", "")
+    assert img == "data:image/jpeg;base64," + base64.b64encode(JPG).decode(), "mały JPEG nie powinien być kompresowany ponownie"
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):

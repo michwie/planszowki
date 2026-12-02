@@ -15,6 +15,8 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import android.os.Vibrator;
@@ -62,6 +64,8 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE = 43;
     private static final int REQ_OPEN = 44;
     private String pendingSaveText = null;
+    private File cameraFile = null;   // pełne zdjęcie z aparatu (okładka)
+    private static final int COVER_PX = 800, COVER_MAX_CHARS = 700000;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -195,16 +199,36 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    /** Okładka gry: galeria lub aparat → miniatura JPEG (maks. 320 px) → do strony jako data URL. */
+    /** Okładka gry: galeria lub aparat → JPEG (maks. 800 px, jedna kompresja, prawidłowy obrót) → do strony jako data URL. */
     private void pickCover() {
         Intent gallery = new Intent(Intent.ACTION_GET_CONTENT);
         gallery.setType("image/*");
         gallery.addCategory(Intent.CATEGORY_OPENABLE);
         Intent chooser = Intent.createChooser(gallery, "Okładka gry");
         Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        if (camera.resolveActivity(getPackageManager()) != null) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
+        cameraFile = null;
+        if (camera.resolveActivity(getPackageManager()) != null) {
+            // aparat zapisuje pełne zdjęcie do pliku (bez tego Android zwraca tylko małą miniaturkę)
+            try {
+                File dir = new File(getCacheDir(), "shared");
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                cameraFile = new File(dir, "camera.jpg");
+                if (cameraFile.exists()) //noinspection ResultOfMethodCallIgnored
+                    cameraFile.delete();
+                Uri out = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".files", cameraFile);
+                camera.putExtra(MediaStore.EXTRA_OUTPUT, out);
+                camera.setClipData(ClipData.newRawUri("", out));
+                camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception e) { cameraFile = null; }
+            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
+        }
         try { startActivityForResult(chooser, REQ_COVER); }
         catch (Exception e) { js("window.onCover&&onCover(null)"); }
+    }
+
+    private InputStream openCoverStream(Uri picked, File cam) throws Exception {
+        return picked != null ? getContentResolver().openInputStream(picked) : new FileInputStream(cam);
     }
 
     /** Kopia zapasowa: zapis tekstu do pliku wybranego przez użytkownika (systemowe okno „Zapisz”). */
@@ -262,27 +286,49 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_SAVE || requestCode == REQ_OPEN) { handleFileResult(requestCode, resultCode, data); return; }
         if (requestCode != REQ_COVER) return;
-        if (resultCode != RESULT_OK || data == null) { js("window.onCover&&onCover(null)"); return; }
+        final File cam = cameraFile; cameraFile = null;
+        final Uri picked = (data != null) ? data.getData() : null;
+        final boolean fromCamera = picked == null && cam != null && cam.exists() && cam.length() > 0;
+        if (resultCode != RESULT_OK || (picked == null && !fromCamera && (data == null || data.getExtras() == null))) { js("window.onCover&&onCover(null)"); return; }
         new Thread(() -> {
             try {
-                Bitmap bmp = null;
-                Uri uri = data.getData();
-                if (uri != null) {
+                Bitmap bmp = null; int orient = ExifInterface.ORIENTATION_NORMAL;
+                if (picked != null || fromCamera) {
+                    // wczytanie z próbkowaniem (oszczędność pamięci), potem dokładne skalowanie do 800 px
                     BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
-                    try (InputStream in = getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(in, null, o); }
-                    int sample = 1; while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 640) sample *= 2;
+                    try (InputStream in = openCoverStream(picked, cam)) { BitmapFactory.decodeStream(in, null, o); }
+                    int sample = 1; while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= COVER_PX) sample *= 2;
                     BitmapFactory.Options o2 = new BitmapFactory.Options(); o2.inSampleSize = sample;
-                    try (InputStream in = getContentResolver().openInputStream(uri)) { bmp = BitmapFactory.decodeStream(in, null, o2); }
-                } else if (data.getExtras() != null) {
-                    Object b = data.getExtras().get("data");   // zdjęcie z aparatu (miniatura)
+                    try (InputStream in = openCoverStream(picked, cam)) { bmp = BitmapFactory.decodeStream(in, null, o2); }
+                    try (InputStream in = openCoverStream(picked, cam)) { orient = new ExifInterface(in).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL); }
+                    catch (Exception ignored) {}
+                } else {
+                    Object b = data.getExtras().get("data");   // awaryjnie: miniatura z aparatu
                     if (b instanceof Bitmap) bmp = (Bitmap) b;
                 }
+                if (cam != null) //noinspection ResultOfMethodCallIgnored
+                    cam.delete();
                 if (bmp == null) { js("window.onCover&&onCover(null)"); return; }
-                float k = 320f / Math.max(bmp.getWidth(), bmp.getHeight());
-                if (k < 1) bmp = Bitmap.createScaledBitmap(bmp, Math.round(bmp.getWidth() * k), Math.round(bmp.getHeight() * k), true);
-                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                bmp.compress(Bitmap.CompressFormat.JPEG, 80, bos);
-                String b64 = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+                float k = (float) COVER_PX / Math.max(bmp.getWidth(), bmp.getHeight());
+                Matrix m = new Matrix();
+                if (k < 1) m.postScale(k, k);
+                switch (orient) {
+                    case ExifInterface.ORIENTATION_ROTATE_90: m.postRotate(90); break;
+                    case ExifInterface.ORIENTATION_ROTATE_180: m.postRotate(180); break;
+                    case ExifInterface.ORIENTATION_ROTATE_270: m.postRotate(270); break;
+                    case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: m.postScale(-1, 1); break;
+                    case ExifInterface.ORIENTATION_FLIP_VERTICAL: m.postScale(1, -1); break;
+                    default: break;
+                }
+                if (!m.isIdentity()) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+                // jedna kompresja: jakość 85, obniżana tylko gdy plik byłby za duży dla bazy
+                String b64 = null;
+                for (int q = 85; q >= 50; q -= 10) {
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    bmp.compress(Bitmap.CompressFormat.JPEG, q, bos);
+                    b64 = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+                    if (b64.length() + 23 < COVER_MAX_CHARS) break;
+                }
                 js("window.onCover&&onCover('data:image/jpeg;base64," + b64 + "')");
             } catch (Exception e) {
                 js("window.onCover&&onCover(null)");

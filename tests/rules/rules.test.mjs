@@ -92,7 +92,8 @@ test("okładki: tylko właściciel i Mistrz Gry, tylko JPEG", async () => {
   await assertFails(setDoc(doc(as(PLAYER), "groups/G/covers/b2"), { img: JPG, by: PLAYER, updatedAt: 2 }));
   await assertFails(setDoc(doc(as(MG), "groups/G/covers/b3"), { img: "data:text/html;base64,PHA+", by: MG, updatedAt: 2 }));
   await assertFails(setDoc(doc(as(MG), "groups/G/covers/b4"), { img: JPG, by: MG, updatedAt: 2, extra: 1 }));
-  await assertFails(setDoc(doc(as(MG), "groups/G/covers/b5"), { img: "data:image/jpeg;base64," + "A".repeat(200000), by: MG, updatedAt: 2 }));
+  await assertSucceeds(setDoc(doc(as(MG), "groups/G/covers/b6"), { img: "data:image/jpeg;base64," + "A".repeat(500000), by: MG, updatedAt: 2 }));
+  await assertFails(setDoc(doc(as(MG), "groups/G/covers/b5"), { img: "data:image/jpeg;base64," + "A".repeat(750000), by: MG, updatedAt: 2 }));
 });
 
 test("ustawienia konta widzi i zmienia tylko właściciel konta", async () => {

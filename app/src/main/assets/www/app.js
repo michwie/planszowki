@@ -361,7 +361,7 @@
   // wybór okładki: w aplikacji – galeria lub aparat (Android), w przeglądarce – plik
   function saveCover(g, game, url){
     if (!url) return Promise.resolve();
-    return shrinkImage(url, 320).then(img => gref(g.id).collection("covers").doc(game.id).set({img, by: me.uid, updatedAt: Date.now()}))
+    return shrinkImage(url, COVER_PX).then(img => gref(g.id).collection("covers").doc(game.id).set({img, by: me.uid, updatedAt: Date.now()}))
       .then(() => toast("Zapisano okładkę „" + game.name + "”")).catch(e => toast(errMsg(e)));
   }
   function pickCover(g, game){
@@ -376,21 +376,27 @@
       onYes: () => gref(g.id).collection("covers").doc(game.id).delete().catch(e => toast(errMsg(e)))});
   }
   // zmniejszenie zdjęcia do max px (JPEG), żeby okładka zajmowała kilkanaście KB
+  // okładka: najwyżej COVER_PX na dłuższym boku, jedna kompresja JPEG (jakość 85, obniżana tylko gdy plik byłby za duży)
+  const COVER_PX = 800, COVER_MAX_CHARS = 700000;
   function shrinkImage(url, max){
     return new Promise((res, rej) => {
       const im = new Image();
       im.onload = () => {
         const k = Math.min(1, max / Math.max(im.width, im.height));
+        // gotowy JPEG o dobrym rozmiarze (np. z części na Androida) – bez ponownej kompresji
+        if (k === 1 && /^data:image\/jpeg;base64,/.test(url) && url.length < COVER_MAX_CHARS) { res(url); return; }
         const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-        let q = 0.8, out = c.toDataURL("image/jpeg", q);
-        while (out.length > 90000 && q > 0.4) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
+        const ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(im, 0, 0, c.width, c.height);
+        let q = 0.85, out = c.toDataURL("image/jpeg", q);
+        while (out.length >= COVER_MAX_CHARS && q > 0.5) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
         res(out);
       };
       im.onerror = () => rej(new Error("Nie udało się wczytać zdjęcia"));
       im.src = url;
     });
   }
+
   function subShelf(gid, attempt){
     if (shelfSubs[gid]) return;
     shelfSubs[gid] = sref(gid).onSnapshot(d => {
@@ -2719,7 +2725,7 @@
         const gameIds = new Set(games.map(x => x.id));
         for (const [cid, img] of covs) {
           const id2 = String(cid).replace(/[^A-Za-z0-9]/g, "");
-          if (!gameIds.has(id2) || typeof img !== "string" || !/^data:image\/jpeg;base64,/.test(img) || img.length >= 200000) continue;
+          if (!gameIds.has(id2) || typeof img !== "string" || !/^data:image\/jpeg;base64,/.test(img) || img.length >= COVER_MAX_CHARS) continue;
           try { await gref(gid).collection("covers").doc(id2).set({img, by: me.uid, updatedAt: Date.now()}); } catch(e){}
         }
         const oldLog = logOk ? (Array.isArray(og.log) ? og.log : []).filter(e => e && e.text).slice(0, 800) : [];
@@ -3042,7 +3048,7 @@
   // ================= KOPIE NA SERWERZE =================
   // Przy uruchomieniu (najwyżej raz dziennie) kopia półek trafia do backups/{uid}/snaps; trzymamy 3 ostatnie.
   // Kopia jest dzielona na części (dokument Firestore ma limit 1 MB).
-  const SNAP_KEEP = 3, SNAP_CHUNK = 300000;
+  const SNAP_KEEP = 3, SNAP_CHUNK = 300000, SNAP_MAX_PARTS = 100;
   let snapTimer = null, snapList = [];
   const snapCol = () => db.collection("backups").doc(me.uid).collection("snaps");
   const dayStr = ts => { const d = new Date(ts); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
@@ -3061,12 +3067,16 @@
   async function makeSnap(){
     const text = backupText();
     const parts = []; for (let i = 0; i < text.length; i += SNAP_CHUNK) parts.push(text.slice(i, i + SNAP_CHUNK));
-    if (!parts.length || parts.length > 20) return false;
-    const id = String(Date.now()), ref = snapCol().doc(id), b = db.batch();
-    parts.forEach((t, i) => b.set(ref.collection("parts").doc(String(i)), {t}));
-    b.set(ref, {at: Date.now(), parts: parts.length, size: text.length,
+    if (!parts.length || parts.length > SNAP_MAX_PARTS) return false;
+    const id = String(Date.now()), ref = snapCol().doc(id);
+    // części w paczkach (limit wielkości jednego zapisu), opis kopii na końcu – niepełna kopia nie pojawi się na liście
+    for (let i = 0; i < parts.length; i += 10) {
+      const b = db.batch();
+      parts.slice(i, i + 10).forEach((t, j) => b.set(ref.collection("parts").doc(String(i + j)), {t}));
+      await b.commit();
+    }
+    await ref.set({at: Date.now(), parts: parts.length, size: text.length,
       groups: groups.filter(canEdit).length, plays: allPlays().length});
-    await b.commit();
     return true;
   }
   async function autoSnap(){
