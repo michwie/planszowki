@@ -930,6 +930,7 @@
           });
         }
         if ((p.exps || []).length) { const e = document.createElement("small"); e.textContent = " + " + p.exps.map(x => x.name).join(", "); hp.appendChild(e); }
+        if (p.note) { const e = document.createElement("small"); e.className = "hn"; e.textContent = "💬 " + p.note; hp.appendChild(e); }
         ul.appendChild(li);
       });
       const more = document.createElement("button"); more.className = "link gimore";
@@ -1799,7 +1800,7 @@
       if (!findGame(edit.gameId, edit.groupId)) { const o = document.createElement("option"); o.value = optVal(edit.groupId, edit.gameId); o.textContent = edit.gameName + " (usunięta z listy)"; sel.insertBefore(o, sel.firstChild); }
       sel.value = optVal(edit.groupId, edit.gameId);
       $("rfDate").value = dateStr(edit.at);
-      $("rfPlace").value = edit.place || ""; $("rfDur").value = edit.duration || "";
+      $("rfPlace").value = edit.place || ""; $("rfDur").value = edit.duration || ""; $("rfNote").value = edit.note || "";
       $("rfTitle").textContent = "Edytuj wynik"; $("rfSave").textContent = "Zapisz zmiany";
     } else {
       const pick = (gameId && findGame(gameId, gid)) || games[0];
@@ -1807,7 +1808,7 @@
              exps: new Set(presetExp && findExp(pick.game, presetExp) ? [presetExp] : []) };
       sel.value = optVal(rf.gid, rf.gameId);
       $("rfDate").value = todayStr();
-      $("rfPlace").value = lsGet("pl-last-place", "") || "";
+      $("rfPlace").value = lsGet("pl-last-place", "") || ""; $("rfNote").value = "";
       // czas partii: od naciśnięcia „Gramy!” (jeśli wpisujemy wynik tej gry, w ciągu 8 godzin)
       const jp = ui.justPlayed, mins = jp && jp.start && jp.id === pick.game.id ? Math.round((Date.now() - jp.start) / 60000) : 0;
       $("rfDur").value = mins >= 5 && mins <= 480 ? mins : "";
@@ -1957,6 +1958,8 @@
                    winners: scores.filter(x => x.win).map(x => x.p),
                    createdBy: rf.editId ? (rf.orig.createdBy || me.uid) : me.uid, createdByName: rf.editId ? (rf.orig.createdByName || me.name) : me.name };
     if (rf.mode === "coop") play.coopWin = rf.coopWin;
+    const note = $("rfNote").value.trim().slice(0, 200);
+    if (note) play.note = note;
     const place = $("rfPlace").value.trim().replace(/\s+/g, " ").slice(0, 40);
     const dur = Math.round(parseFloat(String($("rfDur").value).replace(",", ".")));
     if (place) { play.place = place; lsSet("pl-last-place", place); }
@@ -2118,6 +2121,10 @@
       (mayEdit ? '<button class="ib ed" title="Edytuj wynik">✎</button><button class="ib del" title="Usuń wynik">🗑</button>' : '');
     li.querySelector("b").textContent = playLabel(pl);
     li.querySelector(".rt span").textContent = fmt(pl.at) + (groups.length > 1 && g ? " · " + g.name : "");
+    if (pl.note) {
+      const n = document.createElement("div"); n.className = "rnote"; n.textContent = "💬 " + pl.note;
+      li.querySelector(".rs").after(n);
+    }
     if (pl.place || pl.duration) {
       const m = document.createElement("div"); m.className = "rmeta";
       m.textContent = [pl.place ? "📍 " + pl.place : "", pl.duration ? "⏱ " + fmtDur(pl.duration) : ""].filter(Boolean).join("   ");
@@ -2724,6 +2731,9 @@
                         winners: (p.winners || []).map(String), createdBy: me.uid, createdByName: me.name };
           doc.viewers = [...new Set(doc.scores.filter(x => x.uid).map(x => x.uid).concat(me.uid))];
           if (p.mode === "coop") doc.coopWin = p.coopWin !== false;
+          if (p.note) doc.note = String(p.note).slice(0, 200);
+          if (p.place) doc.place = String(p.place).slice(0, 40);
+          if (p.duration > 0) doc.duration = Math.round(Number(p.duration));
           b.set(pcol(idMap[p.groupId]).doc(), doc);
         });
         await b.commit();
@@ -2816,7 +2826,7 @@
       const v = scoreVal(pl, x);
       return {name: x.uid ? (acc.get(x.uid) || x.p) : x.p, pts: v === "" ? undefined : v, place: pp, win: scoreWon(pl, x)};
     });
-    const sub = fmt(pl.at) + (pl.place ? " · " + pl.place : "") + (pl.duration ? " · " + fmtDur(pl.duration) : "") + ((pl.exps || []).length ? " · + " + pl.exps.map(e => e.name).join(", ") : "") + (pl.mode === "coop" ? (pl.coopWin ? " · kooperacja – wygrana" : " · kooperacja – przegrana") : "");
+    const sub = fmt(pl.at) + (pl.place ? " · " + pl.place : "") + (pl.duration ? " · " + fmtDur(pl.duration) : "") + ((pl.exps || []).length ? " · + " + pl.exps.map(e => e.name).join(", ") : "") + (pl.mode === "coop" ? (pl.coopWin ? " · kooperacja – wygrana" : " · kooperacja – przegrana") : "") + (pl.note ? " · 💬 " + pl.note : "");
     const LH = 52;   // wysokość linii nazwiska
     const layout = (ctx, T, W, P) => {
       let y = 24;
@@ -2911,7 +2921,7 @@
     {view: "games", el: "#openList", title: "Lista gier", text: "Tu dodajesz gry przyciskiem „+ Nowa gra” – z nazwą i sposobem punktowania. Przy każdej grze: ⓘ informacje i historia partii, ✎ edycja – punktowanie, okładka, notatka, rozszerzenia i wykluczanie z losowania."},
     {view: "games", el: "#tabbar .tbbell", title: "Aktualności", text: "Kto, kiedy i co zmienił. Gdy ktoś doda coś nowego, dzwonek świeci na czerwono."},
     {view: "results", el: "#openPf", title: "Profil gracza", text: "Statystyki gracza: partie, wygrane, forma, ulubiona gra i rywale."},
-    {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście."},
+    {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście, oraz krótki komentarz do partii."},
     {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca. Przełącznik „Wygrane / %” nad tabelą zmienia kolejność: według liczby wygranych albo według skuteczności (liczą się gracze z co najmniej 5 partiami)."},
     {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie i wyniki w poszczególnych grach."},
     {view: "results", el: "#openCal", title: "Kalendarz gier", text: "Kalendarz całego roku: im więcej partii danego dnia, tym mocniejszy kolor. Naciśnij dzień, aby zobaczyć jego partie."},

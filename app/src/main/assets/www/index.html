@@ -372,6 +372,8 @@
       </form>
       <div id="rfManage"><button type="button" class="link" id="rfManageBtn">Edytuj listę graczy</button>
         <div class="chips" id="rfManageList" hidden style="margin-top:6px"></div></div>
+      <label class="fl" for="rfNote">Komentarz (opcjonalnie)</label>
+      <textarea id="rfNote" maxlength="200" rows="2" placeholder="np. pierwsza gra Kasi, remis po dogrywce"></textarea>
       <div class="preview" id="rfPreview"></div>
       <div class="ferr" id="rfErr"></div>
     </div>
@@ -744,7 +746,7 @@
         <li>średni czas partii (jeśli przy wynikach wpisano czas gry),</li>
         <li>gracza, który najczęściej wygrywa, z liczbą wygranych,</li>
         <li>notatkę do gry (jeśli jest),</li>
-        <li><b>Historia partii</b>: 10 ostatnich partii tej gry, od najnowszej, z datą, miejscem, czasem gry, graczami i punktami. Zwycięzca jest oznaczony pucharem.</li>
+        <li><b>Historia partii</b>: 10 ostatnich partii tej gry, od najnowszej, z datą, miejscem, czasem gry, graczami, punktami i komentarzem. Zwycięzca jest oznaczony pucharem.</li>
       </ul>
       <p>Przycisk <b>Otwórz w „Wszystkie wyniki”</b> pod historią otwiera wszystkie wyniki tej gry, gdzie można je edytować i usuwać.</p>
       <p class="note">Dla gier dodanych przed wersją 1.3 daty dodania mogą być niedostępne.</p>
@@ -800,6 +802,7 @@
         <li>Wybierz sposób wyłaniania zwycięzcy: <b>Najwięcej pkt</b>, <b>Najmniej pkt</b>, <b>Miejsca</b>, <b>Zwycięzca</b> lub <b>Kooperacja</b>.</li>
         <li>Dodaj graczy z listy albo wpisz imię nowego gracza.</li>
         <li>Wpisz punkty. W trybie <b>Miejsca</b> wybierz przy każdym graczu zajęte miejsce. W trybie <b>Zwycięzca</b> naciśnij przy zwycięzcy <b>Przegrana</b>, aby zmienić na <b>🏆 Wygrana</b>. W kooperacji wybierz <b>Wygrana</b> lub <b>Przegrana</b>.</li>
+        <li>Opcjonalnie wpisz <b>Komentarz</b> do partii (do 200 znaków), np. „pierwsza gra Kasi”.</li>
         <li>Naciśnij <b>Zapisz wynik</b>.</li>
       </ol>
       <ul>
@@ -822,7 +825,7 @@
       </ul>
       <p>Przycisk <b>⤴ Udostępnij pojedynek</b> na dole okna tworzy obrazek z wynikiem pojedynku (punkt 7.8).</p>
       <h4>7.5. Ostatnie wyniki</h4>
-      <p>Blok zawiera 15 najnowszych wyników. Pod nazwą gry widoczne są data, miejsce i czas gry (jeśli zostały wpisane). Gracze są wymienieni w kolejności zajętych miejsc, z punktami. Złoty, srebrny i brązowy puchar oznaczają miejsca 1–3 w partii; przy równej liczbie punktów gracze dzielą miejsce. W trybie <b>Zwycięzca</b> i w kooperacji puchar otrzymują tylko zwycięzcy.</p>
+      <p>Blok zawiera 15 najnowszych wyników. Pod nazwą gry widoczne są data, miejsce i czas gry, a pod graczami komentarz (💬), jeśli zostały wpisane. Gracze są wymienieni w kolejności zajętych miejsc, z punktami. Złoty, srebrny i brązowy puchar oznaczają miejsca 1–3 w partii; przy równej liczbie punktów gracze dzielą miejsce. W trybie <b>Zwycięzca</b> i w kooperacji puchar otrzymują tylko zwycięzcy.</p>
       <ul>
         <li><b>⤴</b>: udostępnienie wyniku jako obrazka, np. w komunikatorze (punkt 7.8).</li>
         <li><b>✎</b>: edycja wyniku. Po zmianie gry, wersji, daty lub graczy oznaczenia rozegranych gier są aktualizowane automatycznie.</li>
@@ -844,7 +847,7 @@
         <li>Naciśnij przycisk udostępniania.</li>
         <li>W oknie systemowym wybierz aplikację, np. komunikator lub pocztę, i odbiorcę.</li>
       </ol>
-      <p>Obrazek wyniku zawiera nazwę gry, datę i graczy z punktami oraz pucharami. Obrazek pojedynku zawiera wynik, pasek, liczbę wspólnych partii, remisy, najdłuższe serie i bilans w grach. Udostępniać mogą wszyscy członkowie półki, także gracze.</p>
+      <p>Obrazek wyniku zawiera nazwę gry, datę, miejsce, czas gry, komentarz i graczy z punktami oraz pucharami. Obrazek pojedynku zawiera wynik, pasek, liczbę wspólnych partii, remisy, najdłuższe serie i bilans w grach. Udostępniać mogą wszyscy członkowie półki, także gracze.</p>
 
       <h4>7.9. Kalendarz gier</h4>
       <p>Przycisk <b>📅 Kalendarz</b> otwiera kalendarz partii z całego roku.</p>

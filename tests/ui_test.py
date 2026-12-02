@@ -734,6 +734,27 @@ def kalendarz_gier(c):
     return pg
 
 @test
+def komentarz_do_wyniku(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=results]"); pg.click("#addResult"); pg.wait_for_timeout(300)
+    pg.select_option("#rfGame", "G1|c1")
+    pg.select_option("#rfPick", "u:uA"); pg.fill("#rfPlayers .pl >> nth=0 >> input", "10")
+    pg.select_option("#rfPick", "u:uK"); pg.fill("#rfPlayers .pl >> nth=1 >> input", "8")
+    pg.fill("#rfNote", "Pierwsza gra Kasi")
+    pg.click("#rfSave"); pg.wait_for_timeout(600)
+    new = [v for k, v in docs(pg).items() if "/plays/" in k and v["gameId"] == "c1"][0]
+    assert new.get("note") == "Pierwsza gra Kasi", new
+    assert "💬 Pierwsza gra Kasi" in pg.inner_text("#resList > li >> nth=0")
+    pg.click("#resList > li >> nth=0 >> .ed"); pg.wait_for_timeout(300)
+    assert pg.input_value("#rfNote") == "Pierwsza gra Kasi", "komentarz nie wczytał się do edycji"
+    pg.fill("#rfNote", ""); pg.click("#rfSave"); pg.wait_for_timeout(600)
+    new = [v for k, v in docs(pg).items() if "/plays/" in k and v["gameId"] == "c1"][0]
+    assert "note" not in new, "pusty komentarz powinien usunąć komentarz"
+    pg.click("#addResult"); pg.wait_for_timeout(300)
+    assert pg.input_value("#rfNote") == "", "nowy wynik powinien mieć puste pole komentarza"
+    return pg
+
+@test
 def wszystkie_zakladki_bez_bledow(c):
     pg = c.open(seed())
     for v in ("draw", "games", "news", "results", "more"):
