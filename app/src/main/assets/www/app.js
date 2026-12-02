@@ -8,8 +8,11 @@
   const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
   // ---------- pomocnicze ----------
-  const cmp = (a, b) => String(a).localeCompare(String(b), "pl", {sensitivity:"base", numeric:true});
-  function fmt(ts){ return new Date(ts).toLocaleDateString("pl-PL", {day:"2-digit", month:"2-digit", year:"numeric"}); }
+  // Collator i DateTimeFormat tworzone raz – localeCompare/toLocaleDateString budują je przy każdym wywołaniu
+  const COLL = new Intl.Collator("pl", {sensitivity:"base", numeric:true});
+  const cmp = (a, b) => COLL.compare(String(a), String(b));
+  const DATE_FMT = new Intl.DateTimeFormat("pl-PL", {day:"2-digit", month:"2-digit", year:"numeric"});
+  function fmt(ts){ return DATE_FMT.format(new Date(ts)); }
   function dateStr(ts){ const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
   function todayStr(){ return dateStr(Date.now()); }
   function gier(n){ const d=n%10, h=n%100; return n + " " + (n===1 ? "grę" : (d>=2&&d<=4&&!(h>=12&&h<=14)) ? "gry" : "gier"); }
@@ -100,7 +103,14 @@
     }
     return null;
   }
-  function allPlays(){ return Object.values(playsBy).flat().sort((a,b) => b.at - a.at); }
+  // w trakcie jednego render() wyniki i konta liczone są raz (memo), potem kopia jest zwalniana
+  let memo = null;
+  function allPlays(){
+    if (memo && memo.plays) return memo.plays;
+    const r = Object.values(playsBy).flat().sort((a,b) => b.at - a.at);
+    if (memo) memo.plays = r;
+    return r;
+  }
   function allPlayers(){
     const s = new Map();
     groups.forEach(g => (g.players || []).forEach(p => { if (!s.has(p.toLowerCase())) s.set(p.toLowerCase(), p); }));
@@ -314,7 +324,7 @@
       updateTrashCount();
       if (!$("trashOv").hidden) renderTrash();
       setStatus(qs.metadata.fromCache ? "Tryb offline – zmiany wyślę po połączeniu" : "Połączono ✓");
-      render();
+      renderSoon();
     }, err => { setStatus("Błąd połączenia z bazą: " + errMsg(err)); });
     startRegs(user);
     scheduleAutoSnap();
@@ -343,7 +353,7 @@
     if (coverSubs[gid]) return;
     coverSubs[gid] = gref(gid).collection("covers").onSnapshot(cs => {
       const m = {}; cs.docs.forEach(d => { if (d.data().img) m[d.id] = d.data().img; });
-      coversBy[gid] = m; render(); if (ge && !$("ge").hidden) renderGameEdit();
+      coversBy[gid] = m; renderSoon(); if (ge && !$("ge").hidden) renderGameEdit();
     }, () => {
       delete coverSubs[gid];
       if (attempt < 8) setTimeout(() => { const g = groupById(gid); if (me && g && canEdit(g)) subCovers(gid, attempt + 1); }, 1500 * (attempt + 1));
@@ -352,7 +362,7 @@
   const coverOf = (gid, gameId) => (coversBy[gid] || {})[gameId] || "";
   function coverImg(gid, gameId, cls){
     const src = coverOf(gid, gameId); if (!src) return null;
-    const im = document.createElement("img"); im.className = cls; im.alt = ""; im.src = src; im.loading = "lazy";
+    const im = document.createElement("img"); im.className = cls; im.alt = ""; im.decoding = "async"; im.loading = "lazy"; im.src = src;
     return im;
   }
   // powiększona okładka (naciśnięcie miniatury); naciśnięcie w dowolnym miejscu zamyka
@@ -405,7 +415,7 @@
       const g = groupById(gid);
       if (!d.exists && g && isOwner(g) && !d.metadata.fromCache) migrateShelf(g);
       if (d.exists && !d.metadata.fromCache) migrateModes(gid);
-      render();
+      renderSoon();
     }, () => {
       delete shelfSubs[gid];
       if (attempt < 8) setTimeout(() => { const g = groupById(gid); if (me && g && canEdit(g)) subShelf(gid, attempt + 1); }, 1500 * (attempt + 1));
@@ -442,9 +452,8 @@
       if (!ps.metadata.fromCache) purgeTrashPlays(gid);
       if (!$("trashOv").hidden) renderTrash();
       updateTrashCount();
-      renderDrawStats(); if (!$("gi").hidden) renderGameInfo(); renderAllRes();
       if (!ps.metadata.fromCache) { loadedP.add(gid); reconcileMine(gid); migrateModes(gid); }
-      renderResults();
+      renderSoon();
     }, () => {
       delete playSubs[gid];
       if (attempt < 8) setTimeout(() => { if (me && groupById(gid)) subPlays(gid, attempt + 1); }, 1500 * (attempt + 1));
@@ -477,7 +486,7 @@
       stateBy[gid] = {played: st.played || {}, history: hist};
       if (!d.metadata.fromCache) { loadedS.add(gid); reconcileMine(gid); }
       if (hist.length > 60) ref.set({history: hist.slice(0, 50)}, {mergeFields: ["history"]}).catch(() => {});
-      render();
+      renderSoon();
     }, () => {
       delete stateSubs[gid];
       if (attempt < 8) setTimeout(() => { if (me && groupById(gid)) subState(gid, attempt + 1); }, 1500 * (attempt + 1));
@@ -541,7 +550,7 @@
 
   function startRegs(user){
     regsUnsub = db.collection("registrations").onSnapshot(rs => {
-      regs = {}; rs.docs.forEach(d => regs[d.id] = d.data()); render();   // imiona kont odświeżają się wszędzie
+      regs = {}; rs.docs.forEach(d => regs[d.id] = d.data()); renderSoon();   // imiona kont odświeżają się wszędzie
     }, () => {});
     // wpis o rejestracji (dla kont założonych przed dodaniem dziennika – z datą założenia konta)
     const ref = db.collection("registrations").doc(user.uid);
@@ -1222,14 +1231,26 @@
     });
   }
   function render(){
+    renderQueued = false;
     if (!me) return;
-    const anyEdit = groups.some(canEdit);
-    $("addResult").hidden = !anyEdit; $("openList").hidden = !anyEdit;
-    renderPool(); renderDraw(); renderGroup(); renderHist(); renderResults(); renderLog();
-    if (!$("ov").hidden) renderAll();
-    if (!$("gi").hidden) renderGameInfo();
-    if (!$("gm").hidden) renderGm();
-    renderAllRes();
+    memo = {};
+    try {
+      const anyEdit = groups.some(canEdit);
+      $("addResult").hidden = !anyEdit; $("openList").hidden = !anyEdit;
+      renderPool(); renderDraw(); renderGroup(); renderHist(); renderResults(); renderLog();
+      if (!$("ov").hidden) renderAll();
+      if (!$("gi").hidden) renderGameInfo();
+      if (!$("gm").hidden) renderGm();
+      if (!$("ar").hidden) renderAllRes();
+    } finally { memo = null; }
+  }
+  // dane z serwera przychodzą seriami (każda półka osobno) – zamiast przerysowywać po każdej
+  // porcji, łączymy je w jedno odświeżenie na klatkę obrazu
+  let renderQueued = false;
+  function renderSoon(){
+    if (renderQueued) return;
+    renderQueued = true;
+    (window.requestAnimationFrame || setTimeout)(() => { if (renderQueued) render(); });
   }
 
   // ---------- zdarzenia: gry i półki ----------
@@ -1759,7 +1780,9 @@
   }
   let rf = null;
   function accounts(){
+    if (memo && memo.acc) return memo.acc;
     const m = new Map();
+    if (memo) memo.acc = m;
     groups.forEach(g => Object.entries(g.memberNames || {}).forEach(([u, n]) => { if ((g.memberIds || []).includes(u) && (n || regs[u])) m.set(u, uname(g, u)); }));
     return m;
   }
@@ -2212,6 +2235,7 @@
     plays.forEach(p => (p.scores || []).forEach(sc => names.set(scoreKey(sc), sc.uid ? (acc.get(sc.uid) || sc.p) : sc.p)));
     if (names.size < 2) { card.hidden = true; return; }
     card.hidden = false;
+    if ($("h2hOv").hidden) return;   // statystyki liczymy dopiero po otwarciu okna
     // domyślnie: ja i osoba, z którą najczęściej gram
     const meKey = "u:" + me.uid;
     if (!names.has(h2h.a)) h2h.a = names.has(meKey) ? meKey : [...names.keys()][0];
@@ -2319,7 +2343,7 @@
   function renderProfile(){
     const plays = allPlays(), acc = accounts(), names = playerNames(plays, acc);
     $("openPf").hidden = !names.size;
-    if (!names.size) return;
+    if (!names.size || $("pfOv").hidden) return;
     if (!names.has(pfKey)) pfKey = names.has("u:" + me.uid) ? "u:" + me.uid : [...names.keys()][0];
     const sel = $("pfSel"); sel.innerHTML = "";
     [...names.entries()].sort((x, y) => cmp(x[1], y[1])).forEach(([k, n]) => { const o = document.createElement("option"); o.value = k; o.textContent = n + (k === "u:" + me.uid ? " (Ty)" : ""); sel.appendChild(o); });
@@ -2380,7 +2404,7 @@
       tile("Najtrudniejszy rywal", nem ? names.get(nem[0]) : "–", nem ? "przegrane: " + nem[1].lost : "", true));
     body.appendChild(g2);
   }
-  $("openPf").onclick = () => { renderProfile(); openOv("pfOv"); };
+  $("openPf").onclick = () => { openOv("pfOv"); renderProfile(); };
   $("pfSel").onchange = e => { pfKey = e.target.value; renderProfile(); };
 
   function renderRecords(){
@@ -2507,7 +2531,7 @@
   $("calPrev").onclick = () => { calYear--; calSel = ""; renderCal(); };
   $("calNext").onclick = () => { calYear++; calSel = ""; renderCal(); };
   $("calPlayer").onchange = e => { calWho = e.target.value; renderCal(); };
-  $("openH2h").onclick = () => openOv("h2hOv");
+  $("openH2h").onclick = () => { openOv("h2hOv"); renderResults(); };
   $("h2hA").onchange = e => { h2h.a = e.target.value; if (h2h.b === h2h.a) h2h.b = ""; renderResults(); };
   $("h2hB").onchange = e => { h2h.b = e.target.value; renderResults(); };
   // Usunięcie wyniku: gra (wersje z tego wyniku) wraca do losowania u graczy z kontem, którzy w nim byli –
