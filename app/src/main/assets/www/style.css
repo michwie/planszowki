@@ -691,3 +691,28 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .rfnl input{width:100%;box-sizing:border-box}
 .res .rnote{font-size:13px;color:var(--muted);font-style:italic;margin:6px 0 2px;overflow-wrap:anywhere;white-space:pre-wrap}
 .gihist .hp .hn{display:block;font-style:italic;margin-top:2px}
+
+/* losowanie – Stół: kostki i płytki z literami */
+.stage .name.rv-dice{position:relative;width:100%;height:170px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding-top:30px;box-sizing:border-box}
+.rv-dice .die{position:absolute;left:0;top:0;width:34px;height:34px;border-radius:8px;background:#fff;border:1.5px solid #d9cfbf;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:4px;box-sizing:border-box;box-shadow:0 2px 4px rgba(38,34,29,.15)}
+.rv-dice .die.rest{transition:transform .35s ease}
+.rv-dice .die i{width:6px;height:6px;border-radius:50%;background:#26221d;place-self:center;visibility:hidden}
+.rv-dice .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;max-width:96%;perspective:400px}
+.rv-dice .tiles .w{display:inline-flex;gap:3px}
+.rv-dice .tiles .ch{width:26px;height:30px;border-radius:4px;background:#e9d3a6;border:1px solid #c9a96a;color:#5a3d12;font-size:18px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;transform:rotateX(90deg);transition:transform .35s cubic-bezier(.3,1.6,.5,1);box-shadow:0 2px 0 #c9a96a}
+.rv-dice .tiles .ch.on{transform:rotateX(0)}
+/* losowanie – Wieczór planszówek: karty */
+.stage .name.rv-cards{position:relative;width:100%;height:170px}
+.rv-cards .cw{position:absolute;top:33px;width:74px;height:104px;transition:left .24s ease,top .4s ease,transform .4s ease,opacity .4s}
+.rv-cards .cw.dim{opacity:.35}
+.rv-cards .cw.up{top:20px;transform:scale(1.35);z-index:2}
+.rv-cards .cin{position:relative;width:100%;height:100%;transition:transform .26s ease-in-out}
+.rv-cards .cw.half .cin{transform:scaleX(0)}
+.rv-cards .cf,.rv-cards .cb{position:absolute;inset:0;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.rv-cards .cf{visibility:hidden}
+.rv-cards .cw.face .cf{visibility:visible}
+.rv-cards .cw.face .cb{visibility:hidden}
+.rv-cards .cb{background:#252934 repeating-linear-gradient(45deg,transparent 0 6px,rgba(var(--glow-rgb),.18) 6px 8px);border:2px solid var(--glow)}
+.rv-cards .cf{background:var(--card);border:2px solid var(--glow);color:var(--ink);font-size:12px;font-weight:800;line-height:1.2;padding:4px;word-break:normal;overflow-wrap:break-word;hyphens:auto}
+.rv-cards .glow{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;background:radial-gradient(circle,rgba(var(--glow-rgb),.35),transparent 70%);opacity:0;transition:opacity .6s}
+.rv-cards .glow.on{opacity:1}

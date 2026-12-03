@@ -701,7 +701,71 @@
     }
     if (theme === "goose") { gooseReveal(nameEl, target, finish); return; }
     if (theme === "galaxy") { galaxyReveal(nameEl, target, finish); return; }
+    const anim = fxOn && !reduceMotion;
+    if (theme === "table" && anim) { diceReveal(nameEl, target, finish); return; }
+    if (theme === "evening" && anim) { cardsReveal(nameEl, target, finish); return; }
     revealLetters(nameEl, target, finish);
+  }
+  // Stół: dwie kostki toczą się po stole i odbijają, potem tytuł odwraca się na drewnianych płytkach
+  const PIPS = {1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]};
+  function diceFace(d, n){ [...d.children].forEach((p, i) => p.style.visibility = PIPS[n].includes(i) ? "visible" : "hidden"); }
+  function diceReveal(nameEl, target, finish){
+    nameEl.className = "name rv-dice"; nameEl.innerHTML = "";
+    const W = nameEl.clientWidth, H = nameEl.clientHeight, floor = H - 40;
+    const dice = [0, 1].map(k => {
+      const d = document.createElement("div"); d.className = "die"; d.innerHTML = "<i></i>".repeat(9); diceFace(d, 1 + k * 3); nameEl.appendChild(d);
+      return {d, k, x: -44 - k * 30, y: H * 0.2 + k * 30, vx: 9 + k * 1.5 + Math.random() * 2, vy: -2, r: 0, vr: 25 + Math.random() * 10};
+    });
+    let t = 0;
+    const step = () => {
+      t++;
+      dice.forEach(o => {
+        o.vy += 0.7; o.x += o.vx; o.y += o.vy; o.r += o.vr;
+        if (o.y > floor) { o.y = floor; o.vy *= -0.5; o.vx *= 0.82; o.vr *= 0.7; }
+        o.vx *= 0.985;
+        o.d.style.transform = "translate(" + Math.min(o.x, W / 2 - 40 + o.k * 46) + "px," + o.y + "px) rotate(" + o.r + "deg)";
+        if (t % 4 === 0 && Math.abs(o.vx) > 1.2) diceFace(o.d, 1 + Math.floor(Math.random() * 6));
+      });
+      if (t < 70) { requestAnimationFrame(step); return; }
+      // kostki odsuwają się na górę, tytuł na płytkach
+      dice.forEach(o => { o.d.classList.add("rest"); o.d.style.transform = "translate(" + (W / 2 - 40 + o.k * 46) + "px,4px)"; });
+      setTimeout(() => {
+        const box = document.createElement("div"); box.className = "tiles"; nameEl.appendChild(box);
+        const ts = buildLetters(box, target, (sp, c) => { sp.textContent = c.toUpperCase(); });
+        ts.forEach((sp, i) => setTimeout(() => sp.classList.add("on"), i * 70));
+        setTimeout(() => finish(true), ts.length * 70 + 900);
+      }, 300);
+    };
+    requestAnimationFrame(step);
+  }
+  // Wieczór planszówek: trzy karty się tasują, środkowa wysuwa się w poświacie i odwraca tytułem
+  function cardsReveal(nameEl, target, finish){
+    nameEl.className = "name rv-cards"; nameEl.innerHTML = '<div class="glow"></div>';
+    const W = nameEl.clientWidth, slots = [W / 2 - 120, W / 2 - 37, W / 2 + 46];
+    const cards = [0, 1, 2].map(i => {
+      const w = document.createElement("div"); w.className = "cw"; w.style.left = slots[i] + "px";
+      w.innerHTML = '<div class="cin"><div class="cb"></div><div class="cf"></div></div>'; nameEl.appendChild(w);
+      return {w, i};
+    });
+    let n = 0;
+    const swap = () => {
+      const a = Math.floor(Math.random() * 3), b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+      const A = cards.find(c => c.i === a), B = cards.find(c => c.i === b);
+      A.i = b; B.i = a; A.w.style.left = slots[b] + "px"; B.w.style.left = slots[a] + "px";
+      if (++n < 6) setTimeout(swap, 260); else setTimeout(reveal, 400);
+    };
+    const reveal = () => {
+      const c = cards.find(c => c.i === 1);
+      cards.forEach(o => { if (o !== c) o.w.classList.add("dim"); });
+      c.w.classList.add("up"); c.w.querySelector(".cf").textContent = target;
+      nameEl.querySelector(".glow").classList.add("on");
+      // odwrócenie: karta zwęża się do kreski, podmienia stronę i rozszerza (bez 3D – działa na każdym telefonie)
+      setTimeout(() => {
+        c.w.classList.add("half");
+        setTimeout(() => { c.w.classList.add("face"); c.w.classList.remove("half"); setTimeout(() => finish(true), 900); }, 260);
+      }, 420);
+    };
+    setTimeout(swap, 200);
   }
   // litery tytułu w słowach (słowa nie łamią się w środku); fn(span, i) tworzy zawartość litery
   function buildLetters(box, target, fn){
@@ -844,7 +908,9 @@
     const stage = $("stage");
     const drawn = ui.drawn && findGame(ui.drawn, ui.drawnGid);
     const jp = ui.justPlayed && findGame(ui.justPlayed.id, ui.justPlayed.gid);
-    if (spinning) stage.innerHTML = '<div class="name spin"></div>';
+    // w trakcie losowania scena należy do animacji – odświeżenie danych (np. z serwera) jej nie czyści
+    if (!spinning) delete stage.dataset.spin;
+    if (spinning) { if (!stage.dataset.spin) { stage.innerHTML = '<div class="name spin"></div>'; stage.dataset.spin = "1"; } }
     else if (drawn) {
       const dexp = findExp(drawn.game, ui.drawnExp);
       stage.innerHTML = '<div class="name"></div><div class="xv"></div><div class="grp"></div>';

@@ -101,7 +101,7 @@ def ekran_startowy(c):
 def losowanie(c):
     pg = c.open(seed())
     pg.click("#tabbar .tb[data-view=draw]"); pg.wait_for_timeout(200)
-    pg.click("#drawBtn"); pg.wait_for_timeout(2500)
+    pg.click("#drawBtn"); pg.wait_for_timeout(4500)
     t = pg.inner_text("#stage")
     assert any(n in t for n in ("Azul", "Wiedźmin", "Catan")), "nic nie wylosowano: " + t
     return pg
@@ -493,7 +493,7 @@ def notatka_do_gry(c):
       S.docs['groups/G1/shelf/main'].games.forEach(g => { if (g.id !== 'c1') { g.off = true; (g.exps||[]).forEach(e => e.off = true); } });
       localStorage.setItem('__fbmock', JSON.stringify(S)); }""")
     pg.reload(); pg.wait_for_timeout(1500)
-    pg.click("#tabbar .tb[data-view=draw]"); pg.click("#drawBtn"); pg.wait_for_timeout(2600)
+    pg.click("#tabbar .tb[data-view=draw]"); pg.click("#drawBtn"); pg.wait_for_timeout(4500)
     assert "Złodziej zaczyna" in pg.inner_text("#stage"), "brak notatki po wylosowaniu: " + pg.inner_text("#stage")
     pg.click("#playBtn"); pg.wait_for_timeout(300)
     assert "Złodziej zaczyna" in pg.inner_text("#stage"), "brak notatki po Gramy"
@@ -845,6 +845,20 @@ def duza_okladka_miniatura_i_pelna(c):
     pg.click("#geCovDel"); pg.wait_for_timeout(200); pg.click("#cfYes"); pg.wait_for_timeout(500)
     dd = docs(pg)
     assert "groups/G1/covers/c1" not in dd and "groups/G1/thumbs/c1" not in dd, "okładka lub miniatura nie usunięta"
+    return pg
+
+@test
+def animacje_losowania_stol_i_wieczor(c):
+    for th, sel in (("table", ".rv-dice .die"), ("evening", ".rv-cards .cw")):
+        d = seed(); d["docs"]["prefs/uA"] = {"theme": th, "fx": True, "updatedAt": 1}
+        pg = c.open(d)
+        assert pg.evaluate("document.documentElement.dataset.theme") == th, th
+        pg.click("#tabbar .tb[data-view=draw]"); pg.click("#drawBtn"); pg.wait_for_timeout(700)
+        assert pg.query_selector(sel), "brak animacji losowania w motywie " + th
+        pg.wait_for_timeout(4500)
+        assert not pg.query_selector(sel) and pg.inner_text("#stage .name").strip(), "animacja " + th + " nie kończy się nazwą gry"
+        assert visible(pg, "#afterDraw"), "po animacji " + th + " brak przycisków"
+        if th == "table": pg.close()
     return pg
 
 @test
