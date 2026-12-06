@@ -232,6 +232,14 @@ def pojedynki_kooperacje_remisy_lista(c):
     return pg
 
 @test
+def polka_liczba_dodatkow(c):
+    pg = c.open(seed())
+    pg.click("#tabbar .tb[data-view=games]"); pg.wait_for_timeout(300)
+    t = pg.inner_text(".gtc")
+    assert "(1 dodatek)" in t, t
+    return pg
+
+@test
 def gracz_bez_uprawnien(c):
     pg = c.open(seed(cur="k@x"))
     pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)

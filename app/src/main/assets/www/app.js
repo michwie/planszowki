@@ -1091,7 +1091,10 @@
       b.className = "gtab" + (ui.tab === i ? " on" : "");
       b.innerHTML = '<span class="gtn"></span><span class="gtc"></span>';
       b.querySelector(".gtn").textContent = g.name;
-      b.querySelector(".gtc").textContent = canEdit(g) ? plural((g.games || []).length, "gra", "gry", "gier") : "gracz";
+      if (canEdit(g)) {   // liczba gier, a w nawiasie dodatków (gdy są)
+        const ne = (g.games || []).reduce((n, x) => n + (x.exps || []).length, 0);
+        b.querySelector(".gtc").textContent = plural((g.games || []).length, "gra", "gry", "gier") + (ne ? " (" + plural(ne, "dodatek", "dodatki", "dodatków") + ")" : "");
+      } else b.querySelector(".gtc").textContent = "gracz";
       b.onclick = () => { ui.tab = i; ui.armed = null; ui.moving = null; renderGroup(); };
       tabs.appendChild(b);
     });
