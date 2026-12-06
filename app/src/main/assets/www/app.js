@@ -2488,7 +2488,7 @@
       }));
     }
     fold("openSer", "🔥 Serie wygranych (" + ser.length + ")", sl);
-    h2hLast = {nA, nB, wa, wb, dr, common: common.length, coop: coop.length, coopWins, bestA, bestB,
+    h2hLast = {nA, nB, wa, wb, dr, common: common.length, coop: coop.length, coopWins, bestA, bestB, cur, curWho,
       games: [...per.values()].sort((x, y) => y.n - x.n || cmp(x.name, y.name))};
     const sb = document.createElement("button"); sb.className = "listbtn h2hshare"; sb.textContent = "⤴ Udostępnij pojedynek";
     sb.onclick = shareH2H; body.appendChild(sb);
@@ -3083,40 +3083,45 @@
     shareCanvas(canvas, "Wynik: " + playLabel(pl));
   }
   async function shareH2H(){
+    // obrazek = to, co widać na ekranie nad przyciskami: wynik, pasek z legendą i kafelki
     const d = h2hLast; if (!d) return;
     const first = n => String(n).split(" ")[0];
-    const games = d.games.slice(0, 6);
-    const gameLayout = (ctx, T, W, P) => {
-      ctx.font = "34px " + T.body; let y = 0;
-      return games.map(g => { const lines = wrapLines(ctx, g.name + " (" + g.n + ")", W - 2 * P - 240, 2); const o = {g, lines, y}; y += lines.length * 44 + 22; return o; }).concat([{end: y}]);
-    };
     const canvas = await renderCard("Pojedynek", d.nA + "  vs  " + d.nB, {
-      measure: (ctx, T, W, P) => 420 + gameLayout(ctx, T, W, P).pop().end + 10,
+      measure: () => 905,
       draw: (ctx, T, W, P) => {
         ctx.textAlign = "center";
         ctx.font = "800 150px " + T.head;
         ctx.fillStyle = d.wa > d.wb ? T.glow : T.ink; ctx.fillText(String(d.wa), W * 0.27, 170);
         ctx.fillStyle = d.wb > d.wa ? T.glow : T.ink; ctx.fillText(String(d.wb), W * 0.73, 170);
         ctx.fillStyle = T.muted; ctx.font = "800 80px " + T.head; ctx.fillText(":", W / 2, 155);
-        ctx.font = "600 36px " + T.head; ctx.fillStyle = T.ink;
-        ctx.fillText(fitText(ctx, first(d.nA), W * 0.42), W * 0.27, 230); ctx.fillText(fitText(ctx, first(d.nB), W * 0.42), W * 0.73, 230);
-        ctx.textAlign = "left";
+        // pasek i legenda
         const tot = Math.max(1, d.wa + d.dr + d.wb), bw = W - 2 * P; let x = P;
-        [[d.wa, T.glow], [d.dr, T.muted], [d.wb, T.amber]].forEach(([n, col]) => { if (!n) return; const w = bw * n / tot; ctx.fillStyle = col; ctx.fillRect(x, 262, w - 4, 14); x += w; });
-        ctx.fillStyle = T.muted; ctx.font = "30px " + T.body;
-        ctx.fillText(fitText(ctx, plural(d.common, "wspólna partia", "wspólne partie", "wspólnych partii") + " · remisy: " + d.dr + (d.coop ? " · razem przeciw grze: " + d.coop : ""), W - 2 * P), P, 328);
-        ctx.fillText(fitText(ctx, "Najdłuższa seria: " + first(d.nA) + " " + d.bestA + " · " + first(d.nB) + " " + d.bestB, W - 2 * P), P, 372);
-        gameLayout(ctx, T, W, P).forEach(o => {
-          if (o.end !== undefined) return;
-          const {g, lines} = o, y = 420 + o.y + 34;
-          ctx.fillStyle = T.ink; ctx.font = "34px " + T.body;
-          lines.forEach((l, i) => ctx.fillText(l, P, y + i * 44));
-          ctx.textAlign = "right"; ctx.font = "700 36px " + T.head;
-          ctx.fillStyle = g.a > g.b ? T.glow : T.ink; ctx.fillText(String(g.a), W - P - 110, y);
-          ctx.fillStyle = T.muted; ctx.fillText(":", W - P - 70, y);
-          ctx.fillStyle = g.b > g.a ? T.amber : T.ink; ctx.fillText(String(g.b), W - P, y);
-          ctx.textAlign = "left";
+        [[d.wa, T.glow], [d.dr, T.muted], [d.wb, T.amber]].forEach(([n, col]) => { if (!n) return; const w = bw * n / tot; ctx.fillStyle = col; ctx.fillRect(x, 222, w - 4, 14); x += w; });
+        const leg = [[first(d.nA), d.wa, T.glow, "left", P], ["remisy", d.dr, T.muted, "center", W / 2], [first(d.nB), d.wb, T.amber, "right", W - P]];
+        ctx.font = "32px " + T.body;
+        leg.forEach(([n, v, col, al, lx]) => {
+          const txt = n + "  " + v, tw = ctx.measureText(txt).width + 34;
+          const x0 = al === "left" ? lx : al === "center" ? lx - tw / 2 : lx - tw;
+          ctx.fillStyle = col; ctx.fillRect(x0, 266, 22, 22);
+          ctx.textAlign = "left"; ctx.fillStyle = T.ink; ctx.fillText(txt, x0 + 34, 288);
         });
+        // kafelki jak w oknie Pojedynki
+        const gap = 24, tw2 = (W - 2 * P - gap) / 2, th = 170;
+        const tile = (tx, ty, w, label, value, sub) => {
+          ctx.strokeStyle = T.line; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(tx, ty, w, th, 16) : ctx.rect(tx, ty, w, th); ctx.stroke();
+          ctx.textAlign = "center"; const cx = tx + w / 2;
+          ctx.fillStyle = T.muted; ctx.font = "28px " + T.body; ctx.fillText(fitText(ctx, label, w - 30), cx, ty + 48);
+          ctx.fillStyle = T.glow; ctx.font = "800 58px " + T.head; ctx.fillText(fitText(ctx, value, w - 30), cx, ty + (sub ? 112 : 125));
+          if (sub) { ctx.fillStyle = T.ink; ctx.font = "30px " + T.body; ctx.fillText(fitText(ctx, sub, w - 30), cx, ty + 152); }
+        };
+        const r1 = 330, r2 = r1 + th + gap, r3 = r2 + th + gap;
+        tile(P, r1, tw2, "Wspólne partie", String(d.common), "");
+        tile(P + tw2 + gap, r1, tw2, "Remisy", String(d.dr), "");
+        tile(P, r2, tw2, "Aktualna seria", d.cur >= 2 ? d.cur + "×" : "–", d.cur >= 2 ? first(d.curWho > 0 ? d.nA : d.nB) : "brak serii");
+        tile(P + tw2 + gap, r2, tw2, "Razem przeciw grze", plural(d.coop, "partia", "partie", "partii"), "wspólne wygrane: " + d.coopWins + " z " + d.coop);
+        tile(P, r3, W - 2 * P, "Najdłuższa seria", (d.bestA || 0) + " : " + (d.bestB || 0), d.bestA === d.bestB ? "remis" : first(d.bestA > d.bestB ? d.nA : d.nB));
+        ctx.textAlign = "left";
       }
     });
     shareCanvas(canvas, "Pojedynek: " + d.nA + " vs " + d.nB);
