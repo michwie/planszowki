@@ -2469,22 +2469,24 @@
       t.appendChild(tr);
     });
     fold("openBal", "📊 Bilans gier (" + per.size + ")", t);
-    // serie wygranych (co najmniej 2 z rzędu): najdłuższe na górze, przy równej długości najnowsze
-    const ser = runs.map((r, i) => ({...r, last: i === runs.length - 1})).filter(r => r.ps.length >= 2)
-      .sort((x, y) => y.ps.length - x.ps.length || y.ps[y.ps.length - 1].at - x.ps[x.ps.length - 1].at);
+    // serie wygranych: partie po kolei (od najnowszej), ale tylko te, które należą do serii (co najmniej 2 wygrane z rzędu)
+    const ser = runs.filter(r => r.ps.length >= 2).reverse();
     const sl = document.createElement("div"); sl.className = "h2hser";
     if (!ser.length) sl.innerHTML = '<p class="h2hnone">Nikt nie wygrał jeszcze dwóch partii z rzędu.</p>';
-    const gname = p => { const f = findGame(p.gameId, p.groupId); return f ? f.game.name : p.gameName; };
-    const sd = ts => fmt(ts).slice(0, 5);
-    ser.forEach(r => {
-      const it = document.createElement("div"); it.className = "si";
-      it.innerHTML = '<div class="sh"><span class="hw"></span><span class="sd"></span></div><div class="sg"></div>';
-      const w = it.querySelector(".hw"); w.className = "hw " + (r.who > 0 ? "a" : "b");
-      w.textContent = first(r.who > 0 ? nA : nB) + " · " + r.ps.length + "× z rzędu";
-      it.querySelector(".sd").textContent = sd(r.ps[0].at) + " – " + sd(r.ps[r.ps.length - 1].at) + (r.last ? " · trwa" : "");
-      it.querySelector(".sg").textContent = r.ps.map(gname).join(" → ");
-      sl.appendChild(it);
-    });
+    else {
+      sl.innerHTML = '<h3>Partie po kolei</h3><ul></ul>';
+      const ul = sl.querySelector("ul");
+      let shown = 0;   // najwyżej 10 ostatnich partii z serii
+      ser.forEach((r, k) => r.ps.slice().reverse().forEach((p, n) => {
+        if (shown >= 10) return; shown++;
+        const li = document.createElement("li"); if (k && !n) li.className = "gap";   // odstęp między seriami
+        li.innerHTML = '<span class="hd"></span><span class="hg"></span><span class="hw"></span>';
+        const f = findGame(p.gameId, p.groupId);
+        li.querySelector(".hd").textContent = fmt(p.at).slice(0, 5); li.querySelector(".hg").textContent = f ? f.game.name : p.gameName;
+        const w = li.querySelector(".hw"); w.className = "hw " + (r.who > 0 ? "a" : "b"); w.textContent = first(r.who > 0 ? nA : nB);
+        ul.appendChild(li);
+      }));
+    }
     fold("openSer", "🔥 Serie wygranych (" + ser.length + ")", sl);
     h2hLast = {nA, nB, wa, wb, dr, common: common.length, coop: coop.length, coopWins, bestA, bestB,
       games: [...per.values()].sort((x, y) => y.n - x.n || cmp(x.name, y.name))};

@@ -227,8 +227,8 @@ def pojedynki_kooperacje_remisy_lista(c):
     pg.click(".h2hfold:has-text('Bilans gier')"); pg.wait_for_timeout(200)
     assert visible(pg, ".h2ht") and "WIEDŹMIN" not in pg.inner_text(".h2ht").upper(), "kooperacja nie powinna być w tabeli pojedynku"
     pg.click(".h2hfold:has-text('Serie wygranych')"); pg.wait_for_timeout(200)
-    ser = [x.inner_text() for x in pg.query_selector_all(".h2hser .si")]
-    assert len(ser) == 1 and "Kasia · 2× z rzędu" in ser[0] and "trwa" in ser[0], ser
+    ser = [x.inner_text() for x in pg.query_selector_all(".h2hser li")]
+    assert len(ser) == 2 and all("Kasia" in x for x in ser) and "PARTIE PO KOLEI" in pg.inner_text(".h2hser").upper(), ser
     return pg
 
 @test
