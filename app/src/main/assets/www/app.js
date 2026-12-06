@@ -2373,7 +2373,10 @@
     two($("h2hAn"), names.get(h2h.a)); two($("h2hBn"), names.get(h2h.b));
     const A = h2h.a, B = h2h.b, nA = names.get(A), nB = names.get(B);
     // wspólne partie, od najstarszej; kto był lepszy: punkty (wg trybu), a bez punktów – zwycięstwo
-    const common = plays.filter(p => { const ks = (p.scores || []).map(scoreKey); return ks.includes(A) && ks.includes(B); }).sort((x, y) => x.at - y.at);
+    const both = plays.filter(p => { const ks = (p.scores || []).map(scoreKey); return ks.includes(A) && ks.includes(B); }).sort((x, y) => x.at - y.at);
+    // gry kooperacyjne to gra razem, nie przeciw sobie – liczone osobno, poza bilansem i seriami
+    const coop = both.filter(p => p.mode === "coop"), common = both.filter(p => p.mode !== "coop");
+    const coopWins = coop.filter(p => p.coopWin !== undefined ? !!p.coopWin : (p.scores || []).some(sc => scoreWon(p, sc))).length;
     const res = common.map(p => {
       const sa = p.scores.find(sc => scoreKey(sc) === A), sb = p.scores.find(sc => scoreKey(sc) === B);
       let d = 0;
@@ -2383,13 +2386,25 @@
       return {p, d};
     });
     const wa = res.filter(r => r.d > 0).length, wb = res.filter(r => r.d < 0).length, dr = res.length - wa - wb;
-    // serie: aktualna i najdłuższa
+    // serie: wygrane z rzędu; remis serii nie przerywa ani nie wydłuża
     let cur = 0, curWho = 0, bestA = 0, bestB = 0, run = 0, runWho = 0;
-    res.forEach(r => { if (r.d && r.d === runWho) run++; else { run = r.d ? 1 : 0; runWho = r.d; } if (runWho > 0) bestA = Math.max(bestA, run); if (runWho < 0) bestB = Math.max(bestB, run); });
+    res.forEach(r => { if (!r.d) return; if (r.d === runWho) run++; else { run = 1; runWho = r.d; } if (runWho > 0) bestA = Math.max(bestA, run); if (runWho < 0) bestB = Math.max(bestB, run); });
     cur = run; curWho = runWho;
     const body = $("h2hBody"); body.innerHTML = "";
     h2hLast = null;
-    if (!common.length) { body.innerHTML = '<p class="h2hnone">Ci gracze nie grali jeszcze razem.</p>'; return; }
+    const coopTile = () => {
+      const d = document.createElement("div"); d.className = "h2htile h2hcoop";
+      d.innerHTML = '<span class="tl">Razem przeciw grze</span><b class="tv"></b><span class="ts"></span>';
+      d.querySelector(".tv").textContent = plural(coop.length, "partia", "partie", "partii");
+      d.querySelector(".ts").textContent = "wspólne wygrane: " + coopWins + " z " + coop.length;
+      return d;
+    };
+    if (!common.length) {
+      body.innerHTML = '<p class="h2hnone"></p>';
+      body.firstChild.textContent = coop.length ? "Ci gracze grali razem tylko w gry kooperacyjne." : "Ci gracze nie grali jeszcze razem.";
+      if (coop.length) { const g = document.createElement("div"); g.className = "h2htiles"; g.appendChild(coopTile()); body.appendChild(g); }
+      return;
+    }
     // wynik pojedynku: liczby pod wybranymi graczami + pasek proporcji
     const top = document.createElement("div"); top.className = "h2hscore";
     top.innerHTML = '<b class="hs a"></b><span class="hsep">:</span><b class="hs b"></b>';
@@ -2422,6 +2437,7 @@
       d.querySelector(".tl").textContent = l; d.querySelector(".tv").textContent = v; d.querySelector(".ts").textContent = sub;
       grid.appendChild(d);
     });
+    if (coop.length) grid.appendChild(coopTile());
     body.appendChild(grid);
     // rozbicie na gry
     const per = new Map();
@@ -2436,7 +2452,28 @@
       t.appendChild(tr);
     });
     body.appendChild(t);
-    h2hLast = {nA, nB, wa, wb, dr, common: common.length, bestA, bestB,
+    // wspólne partie po datach (od najnowszej) – kto był lepszy; łatwo sprawdzić serie
+    const hist = document.createElement("div"); hist.className = "h2hhist";
+    hist.innerHTML = '<h3>Partie po kolei</h3><ul></ul>';
+    const ul = hist.querySelector("ul");
+    const rows = res.slice().reverse();
+    const addRow = r => {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="hd"></span><span class="hg"></span><span class="hw"></span>';
+      const f = findGame(r.p.gameId, r.p.groupId);
+      li.querySelector(".hd").textContent = fmt(r.p.at); li.querySelector(".hg").textContent = f ? f.game.name : r.p.gameName;
+      const w = li.querySelector(".hw");
+      if (r.d > 0) { w.textContent = first(nA); w.className = "hw a"; } else if (r.d < 0) { w.textContent = first(nB); w.className = "hw b"; } else { w.textContent = "remis"; w.className = "hw d"; }
+      ul.appendChild(li);
+    };
+    rows.slice(0, 10).forEach(addRow);
+    if (rows.length > 10) {
+      const more = document.createElement("button"); more.className = "listbtn h2hmore"; more.textContent = "Pokaż wszystkie (" + rows.length + ")";
+      more.onclick = () => { rows.slice(10).forEach(addRow); more.remove(); };
+      hist.appendChild(more);
+    }
+    body.appendChild(hist);
+    h2hLast = {nA, nB, wa, wb, dr, common: common.length, coop: coop.length, coopWins, bestA, bestB,
       games: [...per.values()].sort((x, y) => y.n - x.n || cmp(x.name, y.name))};
     const sb = document.createElement("button"); sb.className = "listbtn h2hshare"; sb.textContent = "⤴ Udostępnij pojedynek";
     sb.onclick = shareH2H; body.appendChild(sb);
@@ -3052,7 +3089,7 @@
         const tot = Math.max(1, d.wa + d.dr + d.wb), bw = W - 2 * P; let x = P;
         [[d.wa, T.glow], [d.dr, T.muted], [d.wb, T.amber]].forEach(([n, col]) => { if (!n) return; const w = bw * n / tot; ctx.fillStyle = col; ctx.fillRect(x, 262, w - 4, 14); x += w; });
         ctx.fillStyle = T.muted; ctx.font = "30px " + T.body;
-        ctx.fillText(fitText(ctx, plural(d.common, "wspólna partia", "wspólne partie", "wspólnych partii") + " · remisy: " + d.dr, W - 2 * P), P, 328);
+        ctx.fillText(fitText(ctx, plural(d.common, "wspólna partia", "wspólne partie", "wspólnych partii") + " · remisy: " + d.dr + (d.coop ? " · razem przeciw grze: " + d.coop : ""), W - 2 * P), P, 328);
         ctx.fillText(fitText(ctx, "Najdłuższa seria: " + first(d.nA) + " " + d.bestA + " · " + first(d.nB) + " " + d.bestB, W - 2 * P), P, 372);
         gameLayout(ctx, T, W, P).forEach(o => {
           if (o.end !== undefined) return;
@@ -3099,7 +3136,7 @@
     {view: "results", el: "#openPf", title: "Profil gracza", text: "Statystyki gracza: partie, wygrane, forma, ulubiona gra i rywale."},
     {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście, oraz krótki komentarz do partii."},
     {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca. Przełącznik „Wygrane / %” nad tabelą zmienia kolejność: według liczby wygranych albo według skuteczności (liczą się gracze z co najmniej 5 partiami)."},
-    {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie i wyniki w poszczególnych grach."},
+    {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie, wyniki w poszczególnych grach i lista wspólnych partii po kolei. Gry kooperacyjne są liczone osobno."},
     {view: "results", el: "#openCal", title: "Kalendarz gier", text: "Kalendarz całego roku: im więcej partii danego dnia, tym mocniejszy kolor. Naciśnij dzień, aby zobaczyć jego partie."},
     {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 przenosi do kosza."},
     {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi półkami i wynikami oraz ustawienia konta."},

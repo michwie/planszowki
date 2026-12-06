@@ -716,3 +716,19 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .rv-cards .cf{background:var(--card);border:2px solid var(--glow);color:var(--ink);font-size:12px;font-weight:800;line-height:1.2;padding:4px;word-break:normal;overflow-wrap:break-word;hyphens:auto}
 .rv-cards .glow{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;background:radial-gradient(circle,rgba(var(--glow-rgb),.35),transparent 70%);opacity:0;transition:opacity .6s}
 .rv-cards .glow.on{opacity:1}
+
+/* Pojedynki: kooperacje osobno, lista partii po kolei */
+.h2htile.h2hcoop{grid-column:1/-1}
+.h2htile.h2hcoop .tv{font-size:18px}
+.h2htile.h2hcoop .ts{font-size:12px;color:var(--muted)}
+.h2hhist{margin:18px 0 14px}
+.h2hhist h3{font-family:var(--font-head);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:700}
+.h2hhist ul{list-style:none;margin:0;padding:0}
+.h2hhist li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.h2hhist .hd{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.h2hhist .hg{min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+.h2hhist .hw{font-weight:700;font-size:13px;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.h2hhist .hw.a{color:var(--glow);background:rgba(var(--glow-rgb),.12)}
+.h2hhist .hw.b{color:var(--amber);border:1px solid var(--amber)}
+.h2hhist .hw.d{color:var(--muted)}
+.h2hmore{margin-top:6px}

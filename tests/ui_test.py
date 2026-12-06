@@ -207,6 +207,28 @@ def pojedynki(c):
     return pg
 
 @test
+def pojedynki_kooperacje_remisy_lista(c):
+    d = seed(); D = d["docs"]
+    D["groups/G1/plays/q1"] = play("a1", "Azul", NOW - 4 * DAY, [dict(M, pts=1, win=False), dict(K, pts=5, win=True)])
+    D["groups/G1/plays/q2"] = play("a1", "Azul", NOW - int(1.8 * DAY), [dict(M, pts=4, win=True), dict(K, pts=4, win=True)])
+    D["groups/G1/plays/q3"] = play("a1", "Azul", NOW - int(1.5 * DAY), [dict(M, pts=2, win=False), dict(K, pts=6, win=True)])
+    co = play("w1", "Wiedźmin", NOW - int(1.2 * DAY), [dict(M, win=True), dict(K, win=True)]); co["mode"] = "coop"; co["coopWin"] = True
+    D["groups/G1/plays/q4"] = co
+    pg = c.open(d)
+    pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
+    pg.click("#openH2h"); pg.wait_for_timeout(400)
+    t = pg.inner_text("#h2hBody")
+    assert pg.inner_text(".h2hscore .a") == "1" and pg.inner_text(".h2hscore .b") == "3", t
+    tiles = [x.inner_text() for x in pg.query_selector_all(".h2htile")]
+    assert any("RAZEM PRZECIW GRZE" in x.upper() and "1 partia" in x and "wspólne wygrane: 1 z 1" in x for x in tiles), tiles
+    assert any("NAJDŁUŻSZA SERIA" in x.upper() and "1 : 2" in x for x in tiles), tiles          # remis nie przerywa serii Kasi
+    assert any("AKTUALNA SERIA" in x.upper() and "2×" in x for x in tiles), tiles
+    assert "WIEDŹMIN" not in pg.inner_text(".h2ht").upper(), "kooperacja nie powinna być w tabeli pojedynku"
+    rows = [x.inner_text() for x in pg.query_selector_all(".h2hhist li")]
+    assert len(rows) == 5 and "Kasia" in rows[0] and "remis" in rows[1], rows
+    return pg
+
+@test
 def gracz_bez_uprawnien(c):
     pg = c.open(seed(cur="k@x"))
     pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
