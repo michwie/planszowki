@@ -2574,8 +2574,8 @@
       tile("Ulubiona gra", fav.name, plural(fav.n, "partia", "partie", "partii"), true),
       tile("Najlepsza gra", best ? best.name : "–", best ? Math.round(100 * best.w / best.n) + "% wygranych z " + best.n : "od 2 partii w grze", true),
       tile("Rekord punktów", rec ? String(rec.pts) : "–", rec ? playGameName(rec.p) + " · " + fmt(rec.p.at) : "brak punktów", !rec),
-      tile("Najczęściej gra z", often ? names.get(often[0]) : "–", often ? plural(often[1].n, "partia", "partie", "partii") : "", true),
-      tile("Najczęściej pokonuje", beats ? names.get(beats[0]) : "–", beats ? plural(beats[1].beat, "raz", "razy", "razy") : "", true),
+      tile("Najczęściej grasz z", often ? names.get(often[0]) : "–", often ? plural(often[1].n, "partia", "partie", "partii") : "", true),
+      tile("Najczęściej pokonujesz", beats ? names.get(beats[0]) : "–", beats ? plural(beats[1].beat, "raz", "razy", "razy") : "", true),
       tile("Najtrudniejszy rywal", nem ? names.get(nem[0]) : "–", nem ? "przegrane: " + nem[1].lost : "", true));
     body.appendChild(g2);
   }
