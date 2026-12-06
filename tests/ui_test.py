@@ -321,15 +321,15 @@ def przeniesienie_gry_w_oknie(c):
 def profil_gracza(c):
     pg = c.open(seed())
     pg.click("#tabbar .tb[data-view=results]"); pg.wait_for_timeout(300)
-    assert visible(pg, "#openPf"), "brak przycisku Profil gracza"
+    assert visible(pg, "#openPf") and "Wyniki gracza" in pg.inner_text("#openPf"), "brak przycisku Wyniki gracza"
     pg.click("#openPf"); pg.wait_for_timeout(300)
     assert visible(pg, "#pfOv")
     t = pg.inner_text("#pfBody")
     # Michał: 3 partie (p1 wygrana, p2 przegrana, p3 wygrana)
     assert "PARTIE\n3" in t.upper() and "67%" in t, t
     assert "Kasia Nowak" in t, "brak rywala"
-    pg.select_option("#pfSel", "n:Marta <3"); pg.wait_for_timeout(200)
-    assert "Gracz bez konta" in pg.inner_text("#pfBody")
+    assert not pg.query_selector("#pfOv select"), "w Wynikach gracza nie powinno być wyboru innego gracza"
+    assert "Michał" in pg.inner_text("#pfN")
     return pg
 
 @test

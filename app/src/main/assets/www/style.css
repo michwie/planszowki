@@ -735,3 +735,4 @@ li.game .gcov{width:34px;height:34px;object-fit:cover;border-radius:4px;flex:non
 .h2hser .hw{font-weight:700;font-size:12px;padding:2px 10px;border-radius:12px;white-space:nowrap}
 .h2hser .hw.a{color:var(--glow);background:rgba(var(--glow-rgb),.12)}
 .h2hser .hw.b{color:var(--amber);border:1px solid var(--amber)}
+.pfme{cursor:default}

@@ -2494,7 +2494,7 @@
     sb.onclick = shareH2H; body.appendChild(sb);
   }
 
-  // ===== Profil gracza i Rekordy w grach (z wyników, które widzę) =====
+  // ===== Wyniki gracza (tylko własne) i Rekordy w grach (z wyników, które widzę) =====
   let pfKey = "";
   // ikony formy: puchar (wygrana) i nagrobek (bez wygranej)
   const PF_CUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4.1 4A5 5 0 0 1 13 14.8V18h3v3H8v-3h3v-3.2A5 5 0 0 1 8.1 12 4 4 0 0 1 4 8V5h3zm-1 4v1a2 2 0 0 0 1.4 1.9A5 5 0 0 1 7 8V7zm11 0v1c0 .6-.1 1.3-.4 1.9A2 2 0 0 0 18 8V7z"/></svg>';
@@ -2518,12 +2518,11 @@
   }
   function renderProfile(){
     const plays = allPlays(), acc = accounts(), names = playerNames(plays, acc);
-    $("openPf").hidden = !names.size;
-    if (!names.size || $("pfOv").hidden) return;
-    if (!names.has(pfKey)) pfKey = names.has("u:" + me.uid) ? "u:" + me.uid : [...names.keys()][0];
-    const sel = $("pfSel"); sel.innerHTML = "";
-    [...names.entries()].sort((x, y) => cmp(x[1], y[1])).forEach(([k, n]) => { const o = document.createElement("option"); o.value = k; o.textContent = n + (k === "u:" + me.uid ? " (Ty)" : ""); sel.appendChild(o); });
-    sel.value = pfKey; twoLine($("pfN"), names.get(pfKey));
+    // tylko własne wyniki – innych graczy porównuje się w Pojedynkach
+    pfKey = "u:" + me.uid;
+    $("openPf").hidden = !names.has(pfKey);
+    if (!names.has(pfKey) || $("pfOv").hidden) return;
+    twoLine($("pfN"), names.get(pfKey));
     const K = pfKey;
     const mine = plays.filter(p => (p.scores || []).some(sc => scoreKey(sc) === K)).sort((a, b) => b.at - a.at);
     const body = $("pfBody"); body.innerHTML = "";
@@ -2536,7 +2535,7 @@
     if (mine.length) [["Pierwsza partia", mine[mine.length - 1].at], ["Ostatnia partia", mine[0].at]].forEach(([l, t]) => {
       const fp = document.createElement("div"); fp.className = "pfdate"; fp.textContent = l + ": "; const b = document.createElement("b"); b.textContent = fmt(t); fp.appendChild(b); kind.appendChild(fp); });
     body.appendChild(kind);
-    if (!mine.length) { const e = document.createElement("p"); e.className = "h2hnone"; e.textContent = "Brak wyników tego gracza."; body.appendChild(e); return; }
+    if (!mine.length) { const e = document.createElement("p"); e.className = "h2hnone"; e.textContent = "Nie masz jeszcze wyników."; body.appendChild(e); return; }
     const won = p => scoreWon(p, p.scores.find(sc => scoreKey(sc) === K));
     const wins = mine.filter(won).length;
     const now = new Date(), monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
@@ -2581,7 +2580,6 @@
     body.appendChild(g2);
   }
   $("openPf").onclick = () => { openOv("pfOv"); renderProfile(); };
-  $("pfSel").onchange = e => { pfKey = e.target.value; renderProfile(); };
 
   function renderRecords(){
     const plays = allPlays(), acc = accounts();
@@ -3153,7 +3151,7 @@
     {view: "games", el: "#openRec", title: "Rekordy w grach", text: "Najlepsze i najsłabsze wyniki, średnia punktów i kto najczęściej wygrywa w każdej grze."},
     {view: "games", el: "#openList", title: "Lista gier", text: "Tu dodajesz gry przyciskiem „+ Nowa gra” – z nazwą i sposobem punktowania. Przy każdej grze: ⓘ informacje i historia partii, ✎ edycja – punktowanie, okładka, notatka, rozszerzenia i wykluczanie z losowania."},
     {view: "games", el: "#tabbar .tbbell", title: "Aktualności", text: "Kto, kiedy i co zmienił. Gdy ktoś doda coś nowego, dzwonek świeci na czerwono."},
-    {view: "results", el: "#openPf", title: "Profil gracza", text: "Statystyki gracza: partie, wygrane, forma, ulubiona gra i rywale."},
+    {view: "results", el: "#openPf", title: "Wyniki gracza", text: "Twoje statystyki: partie, wygrane, forma, ulubiona gra i rywale."},
     {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście, oraz krótki komentarz do partii."},
     {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca. Przełącznik „Wygrane / %” nad tabelą zmienia kolejność: według liczby wygranych albo według skuteczności (liczą się gracze z co najmniej 5 partiami)."},
     {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: wynik, serie i gry kooperacyjne. Bilans w poszczególnych grach i serie wygranych rozwijają się przyciskami."},

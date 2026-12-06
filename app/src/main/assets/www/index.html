@@ -118,7 +118,7 @@
   <!-- ===== zakładka: Wyniki ===== -->
   <div class="view" id="v-results" hidden>
   <section class="card mergehint" id="mergeHint" hidden></section>
-  <button class="listbtn h2hopen" id="openPf" hidden>👤 Profil gracza</button>
+  <button class="listbtn h2hopen" id="openPf" hidden>👤 Wyniki gracza</button>
   <section class="card">
     <h2>Wyniki</h2>
     <button class="big" id="addResult">+ Dodaj wynik</button>
@@ -221,11 +221,11 @@
 </div>
 
 <!-- ================= PROFIL GRACZA ================= -->
-<div class="ov" id="pfOv" hidden role="dialog" aria-modal="true" aria-label="Profil gracza">
+<div class="ov" id="pfOv" hidden role="dialog" aria-modal="true" aria-label="Wyniki gracza">
   <div class="ovin">
-    <div class="ovhead"><h2>Profil gracza</h2><button class="ovclose" data-close="pfOv" aria-label="Zamknij">✕</button></div>
+    <div class="ovhead"><h2>Wyniki gracza</h2><button class="ovclose" data-close="pfOv" aria-label="Zamknij">✕</button></div>
     <div class="ovscroll" style="border-top:0">
-      <label class="h2hpick pfpick"><span class="pn" id="pfN"></span><span class="pc">▾</span><select id="pfSel" aria-label="Gracz"></select></label>
+      <div class="h2hpick pfpick pfme"><span class="pn" id="pfN"></span></div>
       <div id="pfBody"></div>
     </div>
   </div>
@@ -620,7 +620,7 @@
         <tr><td><b>Losuj</b></td><td>losowanie gry</td></tr>
         <tr><td><b>Gry</b></td><td>półki, członkowie, kody zaproszeń, lista gier, rekordy</td></tr>
         <tr><td><b>🔔</b></td><td>aktualności, czyli historia zmian na półkach</td></tr>
-        <tr><td><b>Wyniki</b></td><td>wyniki, ranking, profil gracza, pojedynki, kalendarz</td></tr>
+        <tr><td><b>Wyniki</b></td><td>wyniki, ranking, wyniki gracza, pojedynki, kalendarz</td></tr>
         <tr><td><b>Więcej</b></td><td>instrukcja, samouczek, zmiany w wersjach, motyw, kopia zapasowa, kosz, konto</td></tr>
       </table>
       <p>Na dole każdej zakładki widoczny jest stan połączenia i numer zainstalowanej wersji.</p>
@@ -761,10 +761,10 @@
       <p>Wpisy dotyczące półki widzą właściciel i Mistrzowie Gry. Wpis o wyniku widzą uczestnicy rozgrywki z kontem i osoba, która wpisała wynik. Wpisów nie można edytować ani usuwać.</p>
 
       <h3>7. Zakładka Wyniki</h3>
-      <p>Zakładka zawiera przycisk <b>👤 Profil gracza</b>, blok <b>Wyniki</b> z rankingiem, przyciski <b>⚔ Pojedynki</b> i <b>📅 Kalendarz</b> (punkt 7.9) oraz blok <b>Ostatnie wyniki</b>. Wszystkie statystyki są liczone z wyników, które widzisz (punkt 7.7).</p>
-      <h4>7.1. Profil gracza</h4>
-      <p>Przycisk <b>👤 Profil gracza</b> otwiera okno ze statystykami gracza. Domyślnie wyświetlany jest Twój profil. Innego gracza wybierzesz na liście u góry okna.</p>
-      <p>Pod nazwiskiem widoczne są: data założenia konta (lub informacja <b>Gracz bez konta</b>) oraz daty pierwszej i ostatniej partii. Profil zawiera:</p>
+      <p>Zakładka zawiera przycisk <b>👤 Wyniki gracza</b>, blok <b>Wyniki</b> z rankingiem, przyciski <b>⚔ Pojedynki</b> i <b>📅 Kalendarz</b> (punkt 7.9) oraz blok <b>Ostatnie wyniki</b>. Wszystkie statystyki są liczone z wyników, które widzisz (punkt 7.7).</p>
+      <h4>7.1. Wyniki gracza</h4>
+      <p>Przycisk <b>👤 Wyniki gracza</b> otwiera okno z Twoimi statystykami. Okno pokazuje wyłącznie Twoje wyniki; innych graczy porównasz w oknie <b>⚔ Pojedynki</b> (punkt 7.4).</p>
+      <p>Pod nazwiskiem widoczne są: data założenia konta (lub informacja <b>Gracz bez konta</b>) oraz daty pierwszej i ostatniej partii. Okno zawiera:</p>
       <table class="htab wide">
         <tr><th>Pole</th><th>Znaczenie</th></tr>
         <tr><td><b>Partie</b>, <b>Wygrane</b></td><td>liczba rozegranych i wygranych partii</td></tr>
@@ -774,9 +774,9 @@
         <tr><td><b>Ulubiona gra</b></td><td>gra z największą liczbą partii</td></tr>
         <tr><td><b>Najlepsza gra</b></td><td>gra z najwyższym procentem wygranych (co najmniej 2 partie)</td></tr>
         <tr><td><b>Rekord punktów</b></td><td>najwyższy wynik w grach, w których wygrywa największa liczba punktów</td></tr>
-        <tr><td><b>Najczęściej gra z</b></td><td>osoba, z którą gracz rozegrał najwięcej partii</td></tr>
-        <tr><td><b>Najczęściej pokonuje</b></td><td>przeciwnik, z którym gracz najczęściej wygrywa</td></tr>
-        <tr><td><b>Najtrudniejszy rywal</b></td><td>przeciwnik, z którym gracz najczęściej przegrywa</td></tr>
+        <tr><td><b>Najczęściej gra z</b></td><td>osoba, z którą rozegrałeś najwięcej partii</td></tr>
+        <tr><td><b>Najczęściej pokonuje</b></td><td>przeciwnik, z którym najczęściej wygrywasz</td></tr>
+        <tr><td><b>Najtrudniejszy rywal</b></td><td>przeciwnik, z którym najczęściej przegrywasz</td></tr>
       </table>
       <p class="note">Partie kooperacyjne nie są uwzględniane w polach Najczęściej pokonuje i Najtrudniejszy rywal.</p>
       <h4>7.2. Ranking</h4>
