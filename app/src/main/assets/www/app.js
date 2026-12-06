@@ -2556,8 +2556,6 @@
     const games = [...per.values()];
     const fav = games.slice().sort((a, b) => b.n - a.n || cmp(a.name, b.name))[0];
     const best = games.filter(o => o.n >= 2).sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n)[0];
-    let rec = null;
-    mine.forEach(p => { const sc = p.scores.find(x => scoreKey(x) === K); if (p.mode === "max" && sc.pts !== undefined && (!rec || sc.pts > rec.pts)) rec = {pts: sc.pts, p}; });
     // rywale
     const opp = new Map();
     mine.forEach(p => {
@@ -2570,11 +2568,11 @@
     const top = (f) => oppL.filter(([, o]) => f(o) > 0).sort((a, b) => f(b[1]) - f(a[1]) || cmp(names.get(a[0]), names.get(b[0])))[0];
     const often = top(o => o.n), beats = top(o => o.beat), nem = top(o => o.lost);
     const g2 = document.createElement("div"); g2.className = "h2htiles";
+    const wide = d => { d.classList.add("h2hwide"); return d; };   // 5 kafelków: środkowy na całą szerokość
     g2.append(
       tile("Ulubiona gra", fav.name, plural(fav.n, "partia", "partie", "partii"), true),
       tile("Najlepsza gra", best ? best.name : "–", best ? Math.round(100 * best.w / best.n) + "% wygranych z " + best.n : "od 2 partii w grze", true),
-      tile("Rekord punktów", rec ? String(rec.pts) : "–", rec ? playGameName(rec.p) + " · " + fmt(rec.p.at) : "brak punktów", !rec),
-      tile("Najczęściej grasz z", often ? names.get(often[0]) : "–", often ? plural(often[1].n, "partia", "partie", "partii") : "", true),
+      wide(tile("Najczęściej grasz z", often ? names.get(often[0]) : "–", often ? plural(often[1].n, "partia", "partie", "partii") : "", true)),
       tile("Najczęściej pokonujesz", beats ? names.get(beats[0]) : "–", beats ? plural(beats[1].beat, "raz", "razy", "razy") : "", true),
       tile("Najtrudniejszy rywal", nem ? names.get(nem[0]) : "–", nem ? "przegrane: " + nem[1].lost : "", true));
     body.appendChild(g2);
