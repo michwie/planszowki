@@ -2388,7 +2388,12 @@
     const wa = res.filter(r => r.d > 0).length, wb = res.filter(r => r.d < 0).length, dr = res.length - wa - wb;
     // serie: wygrane z rzędu; remis serii nie przerywa ani nie wydłuża
     let cur = 0, curWho = 0, bestA = 0, bestB = 0, run = 0, runWho = 0;
-    res.forEach(r => { if (!r.d) return; if (r.d === runWho) run++; else { run = 1; runWho = r.d; } if (runWho > 0) bestA = Math.max(bestA, run); if (runWho < 0) bestB = Math.max(bestB, run); });
+    const runs = [];   // serie: kto (1/-1) i partie w serii
+    res.forEach(r => {
+      if (!r.d) return;
+      if (r.d === runWho) { run++; runs[runs.length - 1].ps.push(r.p); } else { run = 1; runWho = r.d; runs.push({who: r.d, ps: [r.p]}); }
+      if (runWho > 0) bestA = Math.max(bestA, run); if (runWho < 0) bestB = Math.max(bestB, run);
+    });
     cur = run; curWho = runWho;
     const body = $("h2hBody"); body.innerHTML = "";
     h2hLast = null;
@@ -2427,8 +2432,7 @@
     const tiles = [
       ["Wspólne partie", String(common.length), ""],
       ["Remisy", String(dr), ""],
-      ["Aktualna seria", cur >= 2 ? cur + "×" : "–", cur >= 2 ? first(curWho > 0 ? nA : nB) : "brak serii"],
-      ["Najdłuższa seria", (bestA || 0) + " : " + (bestB || 0), bestA === bestB ? "remis" : first(bestA > bestB ? nA : nB)]
+      ["Aktualna seria", cur >= 2 ? cur + "×" : "–", cur >= 2 ? first(curWho > 0 ? nA : nB) : "brak serii"]
     ];
     const grid = document.createElement("div"); grid.className = "h2htiles";
     tiles.forEach(([l, v, sub]) => {
@@ -2437,8 +2441,21 @@
       d.querySelector(".tl").textContent = l; d.querySelector(".tv").textContent = v; d.querySelector(".ts").textContent = sub;
       grid.appendChild(d);
     });
-    if (coop.length) grid.appendChild(coopTile());
+    grid.appendChild(coopTile());
+    const best = document.createElement("div"); best.className = "h2htile h2hwide";
+    best.innerHTML = '<span class="tl">Najdłuższa seria</span><b class="tv"></b><span class="ts"></span>';
+    best.querySelector(".tv").textContent = (bestA || 0) + " : " + (bestB || 0);
+    best.querySelector(".ts").textContent = bestA === bestB ? "remis" : first(bestA > bestB ? nA : nB);
+    grid.appendChild(best);
     body.appendChild(grid);
+    // sekcje rozwijane przyciskiem (stan pamiętany do zamknięcia aplikacji)
+    const fold = (key, label, content) => {
+      const btn = document.createElement("button"); btn.className = "listbtn h2hfold";
+      const box = document.createElement("div"); box.className = "h2hfoldbox"; box.appendChild(content);
+      const set = () => { box.hidden = !h2h[key]; btn.textContent = label + (h2h[key] ? " ▴" : " ▾"); btn.setAttribute("aria-expanded", !!h2h[key]); };
+      btn.onclick = () => { h2h[key] = !h2h[key]; set(); };
+      set(); body.appendChild(btn); body.appendChild(box);
+    };
     // rozbicie na gry
     const per = new Map();
     res.forEach(r => { const f = findGame(r.p.gameId, r.p.groupId); const k = r.p.groupId + "|" + r.p.gameId; const o = per.get(k) || {name: f ? f.game.name : r.p.gameName, a: 0, b: 0, n: 0}; o.n++; if (r.d > 0) o.a++; if (r.d < 0) o.b++; per.set(k, o); });
@@ -2451,28 +2468,24 @@
       if (o.a > o.b) tr.children[1].classList.add("h2hwin"); if (o.b > o.a) tr.children[2].classList.add("h2hwin");
       t.appendChild(tr);
     });
-    body.appendChild(t);
-    // wspólne partie po datach (od najnowszej) – kto był lepszy; łatwo sprawdzić serie
-    const hist = document.createElement("div"); hist.className = "h2hhist";
-    hist.innerHTML = '<h3>Partie po kolei</h3><ul></ul>';
-    const ul = hist.querySelector("ul");
-    const rows = res.slice().reverse();
-    const addRow = r => {
-      const li = document.createElement("li");
-      li.innerHTML = '<span class="hd"></span><span class="hg"></span><span class="hw"></span>';
-      const f = findGame(r.p.gameId, r.p.groupId);
-      li.querySelector(".hd").textContent = fmt(r.p.at); li.querySelector(".hg").textContent = f ? f.game.name : r.p.gameName;
-      const w = li.querySelector(".hw");
-      if (r.d > 0) { w.textContent = first(nA); w.className = "hw a"; } else if (r.d < 0) { w.textContent = first(nB); w.className = "hw b"; } else { w.textContent = "remis"; w.className = "hw d"; }
-      ul.appendChild(li);
-    };
-    rows.slice(0, 10).forEach(addRow);
-    if (rows.length > 10) {
-      const more = document.createElement("button"); more.className = "listbtn h2hmore"; more.textContent = "Pokaż wszystkie (" + rows.length + ")";
-      more.onclick = () => { rows.slice(10).forEach(addRow); more.remove(); };
-      hist.appendChild(more);
-    }
-    body.appendChild(hist);
+    fold("openBal", "📊 Bilans gier (" + per.size + ")", t);
+    // serie wygranych (co najmniej 2 z rzędu): najdłuższe na górze, przy równej długości najnowsze
+    const ser = runs.map((r, i) => ({...r, last: i === runs.length - 1})).filter(r => r.ps.length >= 2)
+      .sort((x, y) => y.ps.length - x.ps.length || y.ps[y.ps.length - 1].at - x.ps[x.ps.length - 1].at);
+    const sl = document.createElement("div"); sl.className = "h2hser";
+    if (!ser.length) sl.innerHTML = '<p class="h2hnone">Nikt nie wygrał jeszcze dwóch partii z rzędu.</p>';
+    const gname = p => { const f = findGame(p.gameId, p.groupId); return f ? f.game.name : p.gameName; };
+    const sd = ts => fmt(ts).slice(0, 5);
+    ser.forEach(r => {
+      const it = document.createElement("div"); it.className = "si";
+      it.innerHTML = '<div class="sh"><span class="hw"></span><span class="sd"></span></div><div class="sg"></div>';
+      const w = it.querySelector(".hw"); w.className = "hw " + (r.who > 0 ? "a" : "b");
+      w.textContent = first(r.who > 0 ? nA : nB) + " · " + r.ps.length + "× z rzędu";
+      it.querySelector(".sd").textContent = sd(r.ps[0].at) + " – " + sd(r.ps[r.ps.length - 1].at) + (r.last ? " · trwa" : "");
+      it.querySelector(".sg").textContent = r.ps.map(gname).join(" → ");
+      sl.appendChild(it);
+    });
+    fold("openSer", "🔥 Serie wygranych (" + ser.length + ")", sl);
     h2hLast = {nA, nB, wa, wb, dr, common: common.length, coop: coop.length, coopWins, bestA, bestB,
       games: [...per.values()].sort((x, y) => y.n - x.n || cmp(x.name, y.name))};
     const sb = document.createElement("button"); sb.className = "listbtn h2hshare"; sb.textContent = "⤴ Udostępnij pojedynek";
@@ -3136,7 +3149,7 @@
     {view: "results", el: "#openPf", title: "Profil gracza", text: "Statystyki gracza: partie, wygrane, forma, ulubiona gra i rywale."},
     {view: "results", el: "#addResult", title: "Dodawanie wyniku", text: "Wybierz grę – jej sposób punktowania ustawi się sam. Dodaj graczy i wpisz punkty, zajęte miejsca albo zaznacz zwycięzcę – zależnie od gry. Możesz też dopisać, gdzie i jak długo graliście, oraz krótki komentarz do partii."},
     {view: "results", el: "#rank", title: "Ranking", text: "Kto wygrywa najczęściej. Korony oznaczają trzy pierwsze miejsca. Przełącznik „Wygrane / %” nad tabelą zmienia kolejność: według liczby wygranych albo według skuteczności (liczą się gracze z co najmniej 5 partiami)."},
-    {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: bilans, serie, wyniki w poszczególnych grach i lista wspólnych partii po kolei. Gry kooperacyjne są liczone osobno."},
+    {view: "results", el: "#openH2h", title: "Pojedynki", text: "Porównanie dwóch graczy: wynik, serie i gry kooperacyjne. Bilans w poszczególnych grach i serie wygranych rozwijają się przyciskami."},
     {view: "results", el: "#openCal", title: "Kalendarz gier", text: "Kalendarz całego roku: im więcej partii danego dnia, tym mocniejszy kolor. Naciśnij dzień, aby zobaczyć jego partie."},
     {view: "results", el: "#resList", title: "Ostatnie wyniki", text: "Przy wyniku: ⤴ udostępnia go jako obrazek, ✎ edytuje, 🗑 przenosi do kosza."},
     {view: "more", el: "#v-more .menu", title: "Więcej", text: "Instrukcja, zmiany w wersjach, motyw, kopia zapasowa (w pliku i na serwerze), kosz z usuniętymi półkami i wynikami oraz ustawienia konta."},

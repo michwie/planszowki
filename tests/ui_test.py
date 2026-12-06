@@ -223,9 +223,12 @@ def pojedynki_kooperacje_remisy_lista(c):
     assert any("RAZEM PRZECIW GRZE" in x.upper() and "1 partia" in x and "wspólne wygrane: 1 z 1" in x for x in tiles), tiles
     assert any("NAJDŁUŻSZA SERIA" in x.upper() and "1 : 2" in x for x in tiles), tiles          # remis nie przerywa serii Kasi
     assert any("AKTUALNA SERIA" in x.upper() and "2×" in x for x in tiles), tiles
-    assert "WIEDŹMIN" not in pg.inner_text(".h2ht").upper(), "kooperacja nie powinna być w tabeli pojedynku"
-    rows = [x.inner_text() for x in pg.query_selector_all(".h2hhist li")]
-    assert len(rows) == 5 and "Kasia" in rows[0] and "remis" in rows[1], rows
+    assert not visible(pg, ".h2ht"), "bilans gier powinien być zwinięty"
+    pg.click(".h2hfold:has-text('Bilans gier')"); pg.wait_for_timeout(200)
+    assert visible(pg, ".h2ht") and "WIEDŹMIN" not in pg.inner_text(".h2ht").upper(), "kooperacja nie powinna być w tabeli pojedynku"
+    pg.click(".h2hfold:has-text('Serie wygranych')"); pg.wait_for_timeout(200)
+    ser = [x.inner_text() for x in pg.query_selector_all(".h2hser .si")]
+    assert len(ser) == 1 and "Kasia · 2× z rzędu" in ser[0] and "trwa" in ser[0], ser
     return pg
 
 @test
@@ -604,6 +607,7 @@ def wynik_w_trybie_miejsca(c):
     pg.click("[data-close=rf]")
     # pojedynek liczy miejsca (Kasia wyżej niż Michał)
     pg.click("#openH2h"); pg.wait_for_timeout(300)
+    pg.click(".h2hfold:has-text('Bilans gier')"); pg.wait_for_timeout(200)
     assert "CATAN (1)" in pg.inner_text("#h2hBody").upper()
     return pg
 
