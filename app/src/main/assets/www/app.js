@@ -2669,7 +2669,7 @@
       : "Brak partii w " + calYear + " roku.";
     const grid = $("calGrid"); grid.innerHTML = "";
     const today = new Date(); const lastMonth = calYear === nowY ? today.getMonth() : 11;
-    for (let m = lastMonth; m >= 0; m--) {
+    for (let m = 0; m <= lastMonth; m++) {
       const box = document.createElement("div"); box.className = "calm";
       const h = document.createElement("div"); h.className = "calmh"; h.innerHTML = "<b></b><span></span>";
       h.querySelector("b").textContent = MONTHS[m]; h.querySelector("span").textContent = perMonth[m] ? perMonth[m] : "";
